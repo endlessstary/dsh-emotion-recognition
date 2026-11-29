@@ -153,12 +153,20 @@ window.__ModuleLoader__.load({
   display:flex;flex-direction:column;gap:4px;
   /* 写字区固定是浅灰 #EFF0F1（三种关系一样，2026-11-29 岁岁要求），所以字也用固定的深色，
      不然深色主题下会变成浅字配浅底、看不清 */
-  color:#26231E;
-  scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.35) transparent;}
-/* 滚动条做细一点、透明底，别在框里跳出来抢眼 */
-[data-em-back-body]::-webkit-scrollbar{width:6px;}
-[data-em-back-body]::-webkit-scrollbar-thumb{background:rgba(127,127,127,.32);border-radius:3px;}
-[data-em-back-body]::-webkit-scrollbar-track{background:transparent;}
+  color:#26231E;}
+/* 卡里那条滚动条（2026-11-29 岁岁定）：平时完全看不见 → 鼠标进卡才淡出一条很细的（约 3px）
+   → 指到条上微微变宽、变深。轨道、四个角一律透明，所以不会有「白底框」。
+   ⚠ 这里**绝对不能写 scrollbar-width / scrollbar-color**：Chromium 一看到这两个标准属性，
+   就整个不再认 ::-webkit-scrollbar 这套，退回系统原生滚动条 —— hover 时那圈白底框就是这么来的。
+   （Firefox 不支持这套，那边只能用系统默认的细条。） */
+[data-em-back-body]::-webkit-scrollbar{width:6px;height:6px;}
+[data-em-back-body]::-webkit-scrollbar-track,
+[data-em-back-body]::-webkit-scrollbar-track-piece,
+[data-em-back-body]::-webkit-scrollbar-corner{background:transparent;}
+[data-em-back-body]::-webkit-scrollbar-thumb{background-color:transparent;border-radius:99px;
+  border:1.5px solid transparent;background-clip:content-box;}
+[data-em-back-body]:hover::-webkit-scrollbar-thumb{background-color:rgba(127,127,127,.28);}
+[data-em-back-body]::-webkit-scrollbar-thumb:hover{background-color:rgba(127,127,127,.5);border-width:0.5px;}
 /* 搜索跳到某人时：留一点上边距（免得被贴顶的搜索栏挡住），并亮一下那一条 */
 /* 搜索栏（【关系】和【记忆】共用）：贴顶不动，输入框自己带一层半透明模糊，
    外面不再加底色/圆角——这样两条都还是原来那个白底细框的样子，只是背后会被糊掉。
@@ -920,6 +928,14 @@ window.__ModuleLoader__.load({
             h('span', {}, '注入里说「旁人看得出什么」'),
             h('input', { type: 'checkbox', checked: 配.掩饰层 !== false, onChange: (e) => 存({ 掩饰层: e.target.checked }) })),
           h('div', { 'data-em-note': '' }, '关掉：注入里只写「内心」是什么；开着会多一句「显露于外的许是…」，只是描述，不是要她演。'),
+          h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
+            h('span', {}, '注入分档（平时短、变了才展开）'),
+            h('input', { type: 'checkbox', checked: 配.注入分档 !== false, onChange: (e) => 存({ 注入分档: e.target.checked }) })),
+          h('div', { 'data-em-note': '' }, '开着：这一轮的心里跟上一轮比没怎么变，就只给「什么心情 + 精力 + 该怎么说话」；情绪或精力真动了，才展开 P/A/D 和「显露于外的许是…」。'),
+          h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
+            h('span', {}, '注入观察（只记日志，不改注入）'),
+            h('input', { type: 'checkbox', checked: 配.注入观察 === true, onChange: (e) => 存({ 注入观察: e.target.checked }) })),
+          h('div', { 'data-em-note': '' }, '打开后每轮往 emotion-memory/diag.log 记一行「用了哪一档、变化多少、多长」，用来调阈值；她看到的东西一个字都不变。'),
           h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
             h('span', {}, '首次引导（第一次注入时介绍用法）'),
             h('input', { type: 'checkbox', checked: 配.首次引导 !== false, onChange: (e) => 存({ 首次引导: e.target.checked }) })),
