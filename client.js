@@ -1,4 +1,4 @@
-// 情绪记忆 设置页 —— 情绪记忆模型 0.1
+﻿// 情绪记忆 设置页 —— 情绪记忆模型 0.1
 // 三个页签：心情（含记录）/ 记忆 / 设置（会话绑定 + 导出导入 + 心情设置 + 记忆设置）
 // 顶部统一一个「看哪份」：默认看第一个活跃会话，可以下拉切换查看。
 window.__ModuleLoader__.load({
@@ -151,7 +151,7 @@ window.__ModuleLoader__.load({
 [data-em-flip-back] > [data-em-back-body]{position:absolute;inset:12px;z-index:1;box-sizing:border-box;
   padding:8px 18px 8px 18px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:4px;
-  /* 写字区固定是浅灰 #EFF0F1（三种关系一样，2026-11-29 岁岁要求），所以字也用固定的深色，
+  /* 写字区固定为纯白 #FFFFFF（三种关系一样；2026-11-29 岁岁试色：#EFF0F1 → #F5F3F2 → #F5FBFE → 纯白），所以字也用固定的深色，
      不然深色主题下会变成浅字配浅底、看不清 */
   color:#26231E;}
 /* 卡里那条滚动条（2026-11-29 岁岁定）：平时完全看不见 → 鼠标进卡才淡出一条很细的（约 3px）
@@ -438,7 +438,7 @@ window.__ModuleLoader__.load({
           ...(有尺 ? [
             // 两道线之间那一圈：外圈路径 + 内圈路径，evenodd 抠掉中间 → 只剩那一圈
             h('path', { key: 'ring', d: 路(边, 切) + ' ' + 路(内边, 内切), fill: 框底, fillRule: 'evenodd' }),
-            h('polygon', { key: 'f', points: 点(内边, 内切), fill: '#EFF0F1' }),
+            h('polygon', { key: 'f', points: 点(内边, 内切), fill: '#FFFFFF' }),
             h('polygon', {
               key: 'o', points: 点(边, 切), fill: 'none', stroke: 外.色,
               'data-em-line': 外.动 || undefined, strokeWidth: 2, strokeLinejoin: 'round',
@@ -1128,4 +1128,7 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+
+
 
