@@ -84,6 +84,22 @@ dsh plugin --profile web add D:/path/to/dsh-emotion-recognition-0.2.10.tgz
 > 这是假报错，包已经装好了。但 dsh 可能没自动登记，要把 `dsh-emotion-recognition` 手动加进
 > profile 里 `package.json` 的 `dsh.profile.bundles`。
 
+## 装完先跑一遍
+
+```bash
+node <插件目录>/检查安装.mjs
+# 例：node C:/Users/you/.dsh/profiles/web/node_modules/dsh-emotion-recognition/检查安装.mjs
+```
+
+它只读、不改东西，检查这几件事：
+
+- profile 的 `dependencies` 里有没有它
+- **有没有登记进 `dsh.profile.bundles`** ——「装完了但设置页没出现情绪记忆」多半是这一步漏了
+- `node_modules` 里的包在不在、版本对不对、关键文件全不全
+- 顺手问一下运行中的插件（`/dsh-emotion-memory/state`），能答话才说明真的加载了
+
+缺哪一步会直接给补法。全通过会打印「装好了，重启 DSH」。
+
 ## 可选依赖（向量检索）
 
 `onnxruntime-node` 和 `@huggingface/transformers` 是**可选依赖**（合计约 200 MB）：

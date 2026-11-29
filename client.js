@@ -99,7 +99,7 @@ window.__ModuleLoader__.load({
   background-size:200px 100%;background-repeat:no-repeat;
   animation:em-sheen 6.5s linear infinite;}
 @keyframes em-sheen{from{background-position:-220px 0;}to{background-position:calc(100% + 220px) 0;}}
-@media (prefers-reduced-motion: reduce){[data-em-fill][data-axis]{animation:none;}[data-em-wisp]{animation:none;}}
+@media (prefers-reduced-motion: reduce){[data-em-fill][data-axis]{animation:none;}[data-em-wisp]{animation:none;}[data-em-flip-back] polygon{animation:none;}}
 [data-em-bar="rel"]{height:10px;border-radius:5px;margin-bottom:0;overflow:visible;}
 [data-em-meta]{font-size:11px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;}
 [data-em-meta]>span{opacity:.6;}
@@ -114,6 +114,12 @@ window.__ModuleLoader__.load({
 /* 方框的边「呼吸」：亲在青蓝和樱粉之间，信在柔金和浅金之间；敌的边色跟着分数走，不动 */
 @keyframes em-edge-cool{from{border-color:#9FDCE1;}to{border-color:#F5C6D6;}}
 @keyframes em-edge-gold{from{border-color:#D9A84A;}to{border-color:#F7E7C6;}}
+/* 背面那两道线照着正面来（2026-11-29）：外线用名字框的呼吸 —— 同一组颜色、同一个节奏，
+   只是把 border-color 换成 stroke；内线的颜色由 svg 里的渐变给，自己在流。 */
+@keyframes em-line-cool{from{stroke:#9FDCE1;}to{stroke:#F5C6D6;}}
+@keyframes em-line-gold{from{stroke:#D9A84A;}to{stroke:#F7E7C6;}}
+[data-em-flip-back] polygon[data-em-line="cool"]{animation:em-line-cool 9s ease-in-out infinite alternate;}
+[data-em-flip-back] polygon[data-em-line="gold"]{animation:em-line-gold 7s ease-in-out infinite alternate;}
 /* 名字跟着最高的那条轴走：亲 / 信 用会流动的渐变字，敌 用解开的几格拼渐变 */
 [data-name]{display:inline-block;font-weight:600;background-size:200% 100%;background-position:0% 50%;
   -webkit-background-clip:text;background-clip:text;padding:0;border:0;}
@@ -127,14 +133,32 @@ window.__ModuleLoader__.load({
 [data-em-btn]{padding:5px 12px;border-radius:8px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;cursor:pointer;font-size:12px;}
 [data-em-quote]{font-size:12px;padding:6px 10px;border-left:2px solid rgba(127,127,127,.3);opacity:.85;}
 /* 关系条目的「翻面」：正面是名字+三条轴（和原来一模一样，框本身透明看不见），
-   点名字上下翻到背面（灰底），写着大肥鱼对这个人的认知与看法。正面高度不变，所以整页不会跳。 */
+   点名字上下翻到背面（灰底），写着大肥鱼对这个人的认知与看法。 */
 [data-em-flip]{perspective:none;}   /* 不要透视：有透视的话翻转时上下边会一大一小，看着像斜着翻 */
 [data-em-flip-inner]{position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.2,.2,1);}
 [data-em-flip][data-open] [data-em-flip-inner]{transform:rotateX(180deg);}
 [data-em-flip-front],[data-em-flip-back]{backface-visibility:hidden;-webkit-backface-visibility:hidden;}
-[data-em-flip-back]{position:absolute;inset:0;transform:rotateX(180deg);border-radius:10px;cursor:pointer;
-  background:rgba(120,120,120,.16);padding:10px 12px;overflow:auto;font-size:13px;line-height:1.7;white-space:pre-wrap;
-  display:flex;flex-direction:column;gap:4px;}
+/* 背面：**高度跟正面一样**（翻开时整页不跳，2026-11-29 岁岁定的），内容放在卡内的滚动区里滚。
+   滚动区（[data-em-back-body]）四边都比八边形往里收（内边距 20/30），所以字永远落在框内；
+   外圈那两道线画在外层的 svg 上，不参与滚动 —— 这样滚到哪儿，框都还在原处。 */
+[data-em-flip-back]{position:absolute;inset:0;transform:rotateX(180deg);cursor:pointer;
+  background:transparent;overflow:hidden;font-size:13px;line-height:1.7;white-space:pre-wrap;}
+/* 背面那圈八边形：矩形四角各切一刀 = 八条边；外层和内层同一个形状，中间留一道空 */
+[data-em-flip-back] > svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;}
+/* 滚动区要**自己再往里缩一圈**（12px）：滚动条是从元素的 padding 边画出来的，
+   要是让滚动区贴到卡片边，那条滚动条就会压在八边形的线上。缩进来之后滚动条落在内线以里，
+   文字再用 padding 往里留到离四边 30/20，斜角也撞不上。 */
+[data-em-flip-back] > [data-em-back-body]{position:absolute;inset:12px;z-index:1;box-sizing:border-box;
+  padding:8px 18px 8px 18px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:4px;
+  /* 写字区固定是浅灰 #EFF0F1（三种关系一样，2026-11-29 岁岁要求），所以字也用固定的深色，
+     不然深色主题下会变成浅字配浅底、看不清 */
+  color:#26231E;
+  scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.35) transparent;}
+/* 滚动条做细一点、透明底，别在框里跳出来抢眼 */
+[data-em-back-body]::-webkit-scrollbar{width:6px;}
+[data-em-back-body]::-webkit-scrollbar-thumb{background:rgba(127,127,127,.32);border-radius:3px;}
+[data-em-back-body]::-webkit-scrollbar-track{background:transparent;}
 /* 搜索跳到某人时：留一点上边距（免得被贴顶的搜索栏挡住），并亮一下那一条 */
 /* 搜索栏（【关系】和【记忆】共用）：贴顶不动，输入框自己带一层半透明模糊，
    外面不再加底色/圆角——这样两条都还是原来那个白底细框的样子，只是背后会被糊掉。
@@ -186,6 +210,28 @@ window.__ModuleLoader__.load({
       return Math.round(时 / 24) + ' 天前'
     }
 
+    // ── 三条轴的配色：名字、名字框、卡背面那两道线 **共用这一份** ──────────────
+    // 2026-11-29 岁岁要求：关系卡背面的一外一内两道线，颜色和特效要跟正面走 ——
+    //   外线 ← 名字框那四条边（含呼吸）；内线 ← 名字本身（含渐变流动）。
+    // 所以调色只改这里，正面背面一起变，不会再出现「名字是青的、背面还是灰的」。
+    const 敌档 = ['#B21F29', '#930510', '#72090F', '#53080E', '#3D0B0D', '#020101']
+    const 敌格数 = (值) => Math.min(6, Math.max(1, Math.ceil(Number(值) / 100 * 6)))
+    // 名字的渐变色站（和 CSS 里 [data-name] 的 background-image 一一对应）
+    const 名字色站 = (轴, 值) => {
+      if (轴 === '敌') return 敌档.slice(0, 敌格数(值))
+      if (轴 === '信') return ['#F7E7C6', '#EBCB86', '#D9A84A']
+      if (轴 === '亲') return 值 >= 71 ? ['#F4BC8C', '#FBA187', '#F9B3CD', '#CFE3F6', '#A6D2EE'] : ['#EEB6C6', '#9FDCE1', '#B6BEE6']
+      return ['rgba(127,127,127,.5)']
+    }
+    // 名字框：底色 + 四条边的颜色 / 呼吸节奏（'cool' 亲、'gold' 信；敌是死色不呼吸）
+    const 框色表 = { 亲: '#26231E', 信: '#26231E', 敌: '#FFFEF8' }
+    const 框边 = (轴, 值) => {
+      if (轴 === '信') return { 色: '#D9A84A', 动: 'gold' }
+      if (轴 === '亲') return { 色: 值 >= 71 ? '#FBA187' : '#9FDCE1', 动: 'cool' }
+      if (轴 === '敌') return { 色: 敌档[敌格数(值) - 1], 动: '' }
+      return { 色: 'rgba(127,127,127,.5)', 动: '' }
+    }
+
     // 关系账：按人记（心情按会话，关系按人，全局存）
     function 关系页(props) {
       const st = props.st || {}
@@ -196,10 +242,9 @@ window.__ModuleLoader__.load({
       const 百分 = (v) => Math.round(Number(v) * 100)
       // 名字的颜色跟着「最高的那条轴」走：亲/信 用渐变（会流动）；
       // 敌 用「已经解开的那几格」拼成的渐变（52% = 前三格，25% = 前两格）。
-      const 敌档 = ['#B21F29', '#930510', '#72090F', '#53080E', '#3D0B0D', '#020101']
       // 信任改用图片里的金液纹路（见 CSS），不再分档配色
       const 敌名 = (v) => {
-        const n = Math.min(6, Math.max(1, Math.ceil(v / 100 * 6)))
+        const n = 敌格数(v)
         if (n === 1) return { 'data-name': '敌', style: { color: 敌档[0], opacity: 1 } }
         const 站 = 敌档.slice(0, n).map((c, i) => c + ' ' + Math.round(i / (n - 1) * 100) + '%').join(',')
         return { 'data-name': '敌', style: { backgroundImage: 'linear-gradient(90deg,' + 站 + ')', color: 'transparent', opacity: 1 } }
@@ -221,13 +266,8 @@ window.__ModuleLoader__.load({
         return { 'data-name': 轴, 'data-hot': 轴 === '亲' && 值 >= 71 ? '' : undefined }
       }
       // 方框：底色按轴（钛金灰 / 近黑 / 米白），四条边用名字那条轴的主色，四角圆、四边留白一样
-      const 框色 = { 亲: '#26231E', 信: '#26231E', 敌: '#FFFEF8' }
-      const 边色 = (轴, 值) => {
-        if (轴 === '信') return '#D9A84A'
-        if (轴 === '亲') return 值 >= 71 ? '#FBA187' : '#9FDCE1'
-        if (轴 === '敌') { const n = Math.min(6, Math.max(1, Math.ceil(值 / 100 * 6))); return 敌档[n - 1] }
-        return 'rgba(127,127,127,.5)'
-      }
+      const 框色 = 框色表
+      const 边色 = (轴, 值) => 框边(轴, 值).色
       const 名字盒 = (r, 开, 点) => {
         const [轴, 值] = 最高轴(r)
         return h('span', {
@@ -282,6 +322,8 @@ window.__ModuleLoader__.load({
         ...(条.length
           ? 条.map((r, i) => {
             const 开这条 = 开 === r.名
+            // 背面那两道线的颜色/动效跟着正面这条轴走（名字 → 内线，名字框 → 外线）
+            const [轴, 值] = 最高轴(r)
             return h('div', { key: r.名, 'data-em-flip': '', 'data-rel-idx': i, 'data-open': 开这条 ? '' : undefined, 'data-lit': 亮 === r.名 ? '' : undefined, style: { marginTop: 12 } },
               h('div', { 'data-em-flip-inner': '' },
                 h('div', { 'data-em-flip-front': '', style: { display: 'flex', flexDirection: 'column', gap: 6 } },
@@ -300,18 +342,116 @@ window.__ModuleLoader__.load({
                     h('div', { 'data-em-bar': 'rel' },
                       h('div', { 'data-em-fill': '', 'data-axis': '信', style: (() => { const v = Math.max(2, 百分(r.信)); return { width: (百分(r.信) <= 0 ? 0 : v) + '%', '--w': v } })() },
                         h('span', { 'data-em-sheen': '' }))))),
-                h('div', { 'data-em-flip-back': '', onClick: () => set开('') },
-                  h('div', { style: { fontSize: 11, letterSpacing: '.04em', opacity: 0.55 } }, '我对' + (r.显示 || r.名) + '的认知与看法'),
-                  h('div', {}, r.看法 || '（还没写过）'),
-                  r.全名 && r.全名 !== r.名 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '她自己认可的名字：' + r.全名) : null,
-                  r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
-                    : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null),
-                  r.看法于 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '上次写的：' + 多久前(r.看法于)) : null,
-                  r.备注 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '备注：' + r.备注) : null,
-                  r.听闻 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '还没打过交道，只是听人说起过') : null,
-                  h('div', { style: { fontSize: 11, opacity: 0.4, marginTop: 'auto' } }, '点一下翻回正面'))))
+                h(背面卡, {
+                  r,
+                  内站: 名字色站(轴, 值),
+                  外: 框边(轴, 值),
+                  框底: 框色[轴] || 'rgba(127,127,127,.18)',   // 两道线之间那一圈：跟名字框同一个底色
+                  内动: 轴 === '亲' || 轴 === '信',   // 敌是解开的死色，不流动
+                  序号: i,
+                  onClose: () => set开(''),
+                })))
           })
           : [h('div', { 'data-em-note': '' }, '还没记下谁 —— 聊几轮就有了')]))
+    }
+
+    // 关系卡背面：一块「八边形」牌子（矩形四角各切 45°）。
+    // 按**真实像素**算几何：卡片自己量宽高，所以外线到内线的距离上下左右一样宽，切角也是真 45°。
+    function 背面卡(props) {
+      const r = props.r || {}
+      const 节点 = React.useRef(null)
+      const [尺, set尺] = React.useState({ w: 0, h: 0 })
+      React.useEffect(() => {
+        const el = 节点.current
+        if (!el || typeof ResizeObserver === 'undefined') return
+        const 量 = () => set尺({ w: el.clientWidth || 0, h: el.clientHeight || 0 })
+        量()
+        const ro = new ResizeObserver(量)
+        ro.observe(el)
+        return () => ro.disconnect()
+      }, [])
+      // ⚠ 别解构成 h：h 是上面那个 createElement 的名字，被高度数字盖掉就 h is not a function，
+      //   整个面板直接白屏（2026-11-28 就是这么白的）。高度一律叫 高。
+      const { w, h: 高 } = 尺
+      const 边 = 2.5                                            // 外线离卡片边
+      const 距 = 7                                              // 外线 → 内线（四边一样宽）
+      // 45° 切角：2026-11-29 岁岁说太小不了、切太大，吃进卡面；收到 h/9（10~20）。
+      // 卡片矮就自动收小，太高也不会变成一大块斜角。
+      const 切 = Math.max(10, Math.min(20, Math.round(高 / 9)))
+      const 点 = (边距, c) => {
+        const x1 = 边距, x2 = w - 边距, y1 = 边距, y2 = 高 - 边距
+        return [
+          [x1 + c, y1], [x2 - c, y1], [x2, y1 + c], [x2, y2 - c],
+          [x2 - c, y2], [x1 + c, y2], [x1, y2 - c], [x1, y1 + c],
+        ].map(([x, y]) => Math.round(x * 10) / 10 + ',' + Math.round(y * 10) / 10).join(' ')
+      }
+      // 同一组点写成 path（画「两道线之间那一圈」要用 evenodd 抠出内圈）
+      const 路 = (边距, c) => {
+        const x1 = 边距, x2 = w - 边距, y1 = 边距, y2 = 高 - 边距
+        return [
+          [x1 + c, y1], [x2 - c, y1], [x2, y1 + c], [x2, y2 - c],
+          [x2 - c, y2], [x1 + c, y2], [x1, y2 - c], [x1, y1 + c],
+        ].map(([x, y], k) => (k ? 'L' : 'M') + (Math.round(x * 10) / 10) + ' ' + (Math.round(y * 10) / 10)).join(' ') + ' Z'
+      }
+      // 内框：四边各缩 距；斜边要保持平行，所以切角少收 距×(√2−1)
+      const 内边 = 边 + 距
+      const 内切 = Math.max(6, 切 - 距 * (2 - Math.SQRT2))   // 让斜边的垂直间距也等于 距
+      const 有尺 = w > 40 && 高 > 30
+      // ── 背面那两道线的颜色/特效：跟正面走（2026-11-29 岁岁要求）──────────────
+      //   外线 ← 名字框那四条边：同一个色、同一个呼吸节奏（亲 9s 青↔粉 / 信 7s 金）
+      //   内线 ← 名字本身：同一组渐变色，做成周期渐变让它沿着线慢慢流
+      const 外 = props.外 || { 色: 'rgba(127,127,127,.5)', 动: '' }
+      const 内站 = (props.内站 && props.内站.length) ? props.内站 : ['rgba(127,127,127,.5)']
+      // 两道线之间那一圈：填「名字框的底色」——亲/信 是钛金灰（近黑），敌 是米白（2026-11-29 岁岁要求）
+      const 框底 = props.框底 || 'rgba(127,127,127,.18)'
+      const 梯度id = 'em-flip-line-' + (props.序号 == null ? 0 : props.序号)
+      // 回文色站（首尾同色）+ spreadMethod=repeat：这样按一个周期平移就等于自己叠自己，接缝看不出来
+      const 回文 = 内站.length < 2 ? [内站[0], 内站[0], 内站[0]] : [...内站, ...内站.slice(1, -1).reverse()]
+      const 周期 = 0.25
+      return h('div', { 'data-em-flip-back': '', ref: 节点, onClick: props.onClose },
+        h('svg', { viewBox: '0 0 ' + (w || 1) + ' ' + (高 || 1), preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+          h('defs', {},
+            h('linearGradient', {
+              id: 梯度id, gradientUnits: 'objectBoundingBox', spreadMethod: 'repeat',
+              x1: '0', y1: '0', x2: String(周期), y2: '0',
+            },
+              ...回文.map((c, k) => h('stop', {
+                key: k,
+                offset: (Math.round(k / (回文.length - 1) * 1000) / 10) + '%',
+                stopColor: c,
+              })),
+              // 走一个周期 = 严丝合缝地循环一圈；敌是死色就不动
+              props.内动 && 回文.length > 2
+                ? h('animateTransform', {
+                  attributeName: 'gradientTransform', type: 'translate',
+                  values: '0 0;' + 周期 + ' 0', dur: '7s', repeatCount: 'indefinite',
+                })
+                : null)),
+          ...(有尺 ? [
+            // 两道线之间那一圈：外圈路径 + 内圈路径，evenodd 抠掉中间 → 只剩那一圈
+            h('path', { key: 'ring', d: 路(边, 切) + ' ' + 路(内边, 内切), fill: 框底, fillRule: 'evenodd' }),
+            h('polygon', { key: 'f', points: 点(内边, 内切), fill: '#EFF0F1' }),
+            h('polygon', {
+              key: 'o', points: 点(边, 切), fill: 'none', stroke: 外.色,
+              'data-em-line': 外.动 || undefined, strokeWidth: 2, strokeLinejoin: 'round',
+            }),
+            h('polygon', {
+              key: 'i', points: 点(内边, 内切), fill: 'none',
+              stroke: 'url(#' + 梯度id + ')', strokeWidth: 2, strokeLinejoin: 'round',
+            }),
+          ] : [])),
+        h('div', { 'data-em-back-body': '' },
+          h('div', { style: { fontSize: 11, letterSpacing: '.04em', opacity: 0.55 } }, '我对' + (r.显示 || r.名) + '的认知与看法'),
+          h('div', {}, r.看法 || '（还没写过）'),
+          r.全名 && r.全名 !== r.名 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '她自己认可的名字：' + r.全名) : null,
+          r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
+            : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null),
+          // 「记录时间」= 这条账最近一次被改动（说话 / 写看法 / 改叫法 / 记全名 / 定三轴 / 听闻），
+          // 不是「看法什么时候写的」—— 排行那边算好了丢过来（2026-11-29 岁岁要的）
+          (r.更新于 || r.看法于) ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '记录时间：' + 多久前(r.更新于 || r.看法于)) : null,
+          r.备注 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '备注：' + r.备注) : null,
+          r.听闻 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '还没打过交道，只是听人说起过') : null,
+          h('div', { style: { fontSize: 11, opacity: 0.4, marginTop: 'auto' } }, '点一下翻回正面')))
     }
 
     // 一条候选记忆：默认只显示分数，点「为什么」展开分项（2026-11-26，借鉴 dsh-noema 的 explain）
@@ -802,7 +942,11 @@ window.__ModuleLoader__.load({
           h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
             h('span', {}, '把「眼前这人」写进每轮注入'),
             h('input', { type: 'checkbox', checked: 配.关系进注入 === true, onChange: (e) => 存({ 关系进注入: e.target.checked }) })),
-          h('div', { 'data-em-note': '' }, '默认关：注入已经够长了，先只让判定知道。'),          h('div', { 'data-em-h2': '' }, '三根轴的耦合'),
+          h('div', { 'data-em-note': '' }, '默认关：注入已经够长了，先只让判定知道。'),
+          h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
+            h('span', {}, '提醒还没写「看法」的人'),
+            h('input', { type: 'checkbox', checked: 配.看法提醒 !== false, onChange: (e) => 存({ 看法提醒: e.target.checked }) })),
+          h('div', { 'data-em-note': '' }, '关系账里有人还没写过「我现在怎么看他」，就在注入里提一句：一次最多 3 个，「每个人只提一次」（提过就记在账上，重启也不会重复念）。写过的人不再提。'),          h('div', { 'data-em-h2': '' }, '三根轴的耦合'),
           h(数字, { 键: '正向消退敌意', 名: '好相处 → 敌意消退', 值: 配.正向消退敌意, 存: 改, 说明: '一次正面互动让敌意退多少；0 = 敌意完全不动（各走各的——喜欢她做的饭，不该抵消她昨天骂你）' }),
           h(数字, { 键: '负向折扣亲近', 名: '被惹 → 亲近折扣', 值: 配.负向折扣亲近, 存: 改, 说明: '一次负面互动让亲近掉多少；0 = 亲近完全不动' }),          h('div', { 'data-em-h2': '' }, '遗忘'),
           h(数字, { 键: '关系半衰天', 名: '多久淡一半（天）', 值: 配.关系半衰天, 步: 5, 存: 改, 说明: '多久没说话，亲近/敌视就掉到离中性一半；敌意掉得慢 2.5 倍（记仇比记好持久）' }),
@@ -875,6 +1019,26 @@ window.__ModuleLoader__.load({
           h(数字, { 键: '派生阈值', 名: '派生情绪注入阈值', 值: 配.派生阈值, 步: 0.05, 存: 改, 说明: '派生情绪（委屈/吃醋等）超过它才在注入里补一句' })))
     }
 
+    // 兜底：任何一页渲染出错都把错显示出来，不再整块白屏。
+    // （2026-11-28 那次就是这样：`const { w, h } = 尺` 把画元素用的 h 盖成了数字，
+    //   关系页一渲染就 h is not a function，结果整页只剩「设置」左栏，一点线索都没有。）
+    class 兜底 extends React.Component {
+      constructor(props) { super(props); this.state = { 错: null } }
+      static getDerivedStateFromError(e) { return { 错: e } }
+      componentDidCatch(e) { try { console.error('[情绪记忆] 渲染出错：', e) } catch { /* ignore */ } }
+      render() {
+        const 错 = this.state.错
+        if (错) {
+          return h('div', { 'data-em-sec': '' },
+            h('div', { 'data-em-h': '' }, '这一栏绘制失败了'),
+            h('div', { 'data-em-note': '' }, '只有这一栏坏了，别的页签照常；点下面重画一次。'),
+            h('div', { 'data-em-quote': '' }, String((错 && 错.message) || 错)),
+            h('button', { 'data-em-btn': '', onClick: () => this.setState({ 错: null }) }, '重画'))
+        }
+        return this.props.children
+      }
+    }
+
     function Panel() {
       const [st, setSt] = React.useState(null)
       const [页, set页] = React.useState('mood')
@@ -923,11 +1087,11 @@ window.__ModuleLoader__.load({
             onChange: (e) => set会话(e.target.value),
           },
             ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : ''))))),
-        页 === 'mood' ? h(心情页, { st: st, 会话: 会话 }) : null,
-        页 === 'rel' ? h(关系页, { st: st }) : null,
-        页 === 'mem' ? h(记忆页, { 会话: 会话 }) : null,
-        页 === 'log' ? h(记录页, { 会话: 会话 }) : null,
-        页 === 'cfg' ? h(设置页, { st: st, 刷新: 刷新, 会话: 会话 }) : null)
+        页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话 })) : null,
+        页 === 'rel' ? h(兜底, { key: 'rel' }, h(关系页, { st: st })) : null,
+        页 === 'mem' ? h(兜底, { key: 'mem' }, h(记忆页, { 会话: 会话 })) : null,
+        页 === 'log' ? h(兜底, { key: 'log' }, h(记录页, { 会话: 会话 })) : null,
+        页 === 'cfg' ? h(兜底, { key: 'cfg' }, h(设置页, { st: st, 刷新: 刷新, 会话: 会话 })) : null)
     }
 
     return {
@@ -948,3 +1112,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
