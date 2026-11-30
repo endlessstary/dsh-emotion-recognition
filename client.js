@@ -1,4 +1,4 @@
-// 情绪记忆 设置页 —— 情绪记忆模型 0.1
+﻿// 情绪记忆 设置页 —— 情绪记忆模型 0.1
 // 三个页签：心情（含记录）/ 记忆 / 设置（会话绑定 + 导出导入 + 心情设置 + 记忆设置）
 // 顶部统一一个「看哪份」：默认看第一个活跃会话，可以下拉切换查看。
 window.__ModuleLoader__.load({
@@ -337,7 +337,7 @@ window.__ModuleLoader__.load({
                 h('div', { 'data-em-flip-front': '', style: { display: 'flex', flexDirection: 'column', gap: 6 } },
                   h('div', { 'data-em-meta': '', style: { marginBottom: 2 } },
                     名字盒(r, 开这条, () => set开(开这条 ? '' : r.名)),
-                    r.听闻 ? h('span', {}, '听闻') : (r.最近 ? h('span', {}, 多久前(r.最近)) : null)),
+                    r.虚构 ? h('span', {}, '虚构') : (r.听闻 ? h('span', {}, '听闻') : (r.最近 ? h('span', {}, 多久前(r.最近)) : null))),
                   轴行('亲', '亲近', r.亲,
                     h('div', { 'data-em-bar': 'rel' },
                       h('div', { 'data-em-fill': '', 'data-axis': '亲', 'data-hot': 百分(r.亲) >= 71 ? '' : undefined, style: { width: (百分(r.亲) <= 0 ? 0 : Math.max(2, 百分(r.亲))) + '%' } },
@@ -346,10 +346,16 @@ window.__ModuleLoader__.load({
                     h('div', { 'data-em-bar': 'rel' },
                       h('div', { 'data-em-fill': '', 'data-axis': '敌', style: (() => { const v = Math.max(2, 百分(r.敌)); return { width: (百分(r.敌) <= 0 ? 0 : v) + '%', '--w': v } })() },
                         h('span', { 'data-em-goo': '' })))),
-                  轴行('信', '信任', r.信,
-                    h('div', { 'data-em-bar': 'rel' },
-                      h('div', { 'data-em-fill': '', 'data-axis': '信', style: (() => { const v = Math.max(2, 百分(r.信)); return { width: (百分(r.信) <= 0 ? 0 : v) + '%', '--w': v } })() },
-                        h('span', { 'data-em-sheen': '' }))))),
+                  // 虚构角色的信任轴不记：角色不会回应、也没有承诺，「兑现」这一栏对它没有意义
+                  r.虚构
+                    ? h('div', { key: '信', style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+                      h('div', { 'data-em-row': '' }, h('span', {}, '信任'), h('span', { title: '虚构角色没有「兑现」这回事' }, '—')),
+                      h('div', { 'data-em-bar': 'rel', style: { opacity: 0.25 } },
+                        h('div', { 'data-em-fill': '', 'data-axis': '信', style: { width: 0 } }, h('span', { 'data-em-sheen': '' }))))
+                    : 轴行('信', '信任', r.信,
+                      h('div', { 'data-em-bar': 'rel' },
+                        h('div', { 'data-em-fill': '', 'data-axis': '信', style: (() => { const v = Math.max(2, 百分(r.信)); return { width: (百分(r.信) <= 0 ? 0 : v) + '%', '--w': v } })() },
+                          h('span', { 'data-em-sheen': '' }))))),
                 h(背面卡, {
                   r,
                   内站: 名字色站(轴, 值),
@@ -452,8 +458,11 @@ window.__ModuleLoader__.load({
           h('div', { style: { fontSize: 11, letterSpacing: '.04em', opacity: 0.55 } }, '我对' + (r.显示 || r.名) + '的认知与看法'),
           h('div', {}, r.看法 || '（还没写过）'),
           r.全名 && r.全名 !== r.名 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '她自己认可的名字：' + r.全名) : null,
-          r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
-            : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null),
+          // 虚构角色写「来源」（出自哪本书 / 哪部剧 / 哪个神话体系）；真人写「账号」
+          r.虚构
+            ? (r.来源 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '来源：' + r.来源) : null)
+            : (r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
+              : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null)),
           // 「记录时间」= 这条账最近一次被改动（说话 / 写看法 / 改叫法 / 记全名 / 定三轴 / 听闻），
           // 不是「看法什么时候写的」—— 排行那边算好了丢过来（2026-11-29 岁岁要的）
           (r.更新于 || r.看法于) ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '记录时间：' + 多久前(r.更新于 || r.看法于)) : null,
@@ -1145,6 +1154,7 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
 
 
 
