@@ -1,4 +1,4 @@
-﻿// 情绪记忆 设置页 —— 情绪记忆模型 0.1
+// 情绪记忆 设置页 —— 情绪记忆模型 0.1
 // 三个页签：心情（含记录）/ 记忆 / 设置（会话绑定 + 导出导入 + 心情设置 + 记忆设置）
 // 顶部统一一个「看哪份」：默认看第一个活跃会话，可以下拉切换查看。
 window.__ModuleLoader__.load({
@@ -486,6 +486,30 @@ window.__ModuleLoader__.load({
             + '　门槛 ' + (props.门槛 || 0.45))
           : null)
     }
+    // 「想起」这一块（2026-12-01 岁岁说未命中太吵）：**默认只显示命中的**，
+    // 未命中的候选收进一个可展开的按钮 —— 它们还有用（「差一点被想起」、查门槛全看它们），只是不该摊在页面上。
+    function 想起块(props) {
+      const 想 = props.想 || {}
+      const 全 = Array.isArray(想.候选) ? 想.候选 : []
+      const 中 = 全.filter((c) => c && c.命中)
+      const 没中 = 全.filter((c) => c && !c.命中)
+      const [开, set开] = React.useState(false)
+      return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3 } },
+        h('div', { 'data-em-meta': '' },
+          h('span', {}, 想.命中 ? '本轮命中' : '本轮未命中'),
+          h('span', {}, 想.原因 || '')),
+        ...(中.length ? 中.map((c, k) => h(候选行, { key: 'y' + k, c })) : [h('div', { key: 'none', 'data-em-meta': '' }, 全.length ? '没有命中' : '没有候选')]),
+        ...(没中.length
+          ? [
+            h('button', {
+              key: 'toggle', 'data-em-tab': '', style: { padding: '0 6px', fontSize: 11, marginTop: 2, marginRight: 'auto' },
+              onClick: () => set开(!开),
+            }, 开 ? ('收起未命中（' + 没中.length + '）') : ('未命中 ' + 没中.length + ' 条（差一点，点开看）')),
+            ...(开 ? 没中.map((c, k) => h(候选行, { key: 'n' + k, c })) : []),
+          ]
+          : []))
+    }
+
     function 记录页(props) {
       const [条, set条] = React.useState([])
       const [错, set错] = React.useState('')
@@ -506,14 +530,7 @@ window.__ModuleLoader__.load({
             h('span', {}, '可信 ' + t.置信)),
           h('div', { 'data-em-quote': '' }, '原话：' + (t.原文 ? (t.原文.length > 120 ? t.原文.slice(0, 120) + '…' : t.原文) : '（没采到）')),
           h('div', {}, t.理由 || '—'),
-          t.想起
-            ? h('div', {},
-              h('div', { 'data-em-meta': '' }, h('span', {}, t.想起.命中 ? '本轮命中' : '本轮未命中'), h('span', {}, t.想起.原因 || '')),
-              (t.想起.候选 || []).length
-                ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3 } },
-                  ...(t.想起.候选 || []).map((c, k) => h(候选行, { key: k, c: c })))
-                : h('div', { 'data-em-meta': '' }, '没有候选'))
-            : h('div', { 'data-em-meta': '' }, '这轮没有真人发言，未查记忆'),
+          h(想起块, { 想: t.想起 }),
           h('div', { 'data-em-meta': '' },
             '评估：好 ' + t.评估.愿 + '　激起 ' + t.评估.激 + '　掌控 ' + t.评估.控 + '　意外 ' + t.评估.意外 + (t.评估.指向 ? '　指向 ' + t.评估.指向 : '') + (t.评估.关系权力 ? '　关系权力 ' + t.评估.关系权力 : ''))))
           : [h('div', { 'data-em-note': '', key: 'none' }, 错 ? ('读不到记录：' + 错) : '还没有记录')]))
