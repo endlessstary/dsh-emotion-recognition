@@ -469,9 +469,12 @@ window.__ModuleLoader__.load({
             ? (r.来源 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '来源：' + r.来源) : null)
             : (r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
               : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null)),
-          // 「记录时间」= 这条账最近一次被改动（说话 / 写看法 / 改叫法 / 记全名 / 定三轴 / 听闻），
-          // 不是「看法什么时候写的」—— 排行那边算好了丢过来（2026-11-29 岁岁要的）
-          (r.更新于 || r.看法于) ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '记录时间：' + 多久前(r.更新于 || r.看法于)) : null,
+          // 「看法更新」= 这条看法最后一次写下 / 改动的时间（看法于）。
+          // 2026-12-01 岁岁的意见：背面这行要看的是「我对这个人的认知是什么时候定的」，
+          // 不是「最近一次跟他说话」。说话时间在正面已经有了（听闻 / 多久前），别混进背面。
+          r.看法于
+            ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '看法更新：' + 多久前(r.看法于))
+            : (r.看法 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '看法更新：（时间没记下来）') : null),
           r.备注 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '备注：' + r.备注) : null,
           r.听闻 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '还没打过交道，只是听人说起过') : null,
           h('div', { style: { fontSize: 11, opacity: 0.4, marginTop: 'auto' } }, '点一下翻回正面')))
