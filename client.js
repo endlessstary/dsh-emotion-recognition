@@ -1,4 +1,4 @@
-﻿// 情绪记忆 设置页 —— 情绪记忆模型 0.1
+// 情绪记忆 设置页 —— 情绪记忆模型 0.1
 // 三个页签：心情（含记录）/ 记忆 / 设置（会话绑定 + 导出导入 + 心情设置 + 记忆设置）
 // 顶部统一一个「看哪份」：默认看第一个活跃会话，可以下拉切换查看。
 window.__ModuleLoader__.load({
@@ -24,6 +24,12 @@ window.__ModuleLoader__.load({
 [data-em-sec]{display:flex;flex-direction:column;gap:8px;margin-top:20px;}
 [data-em-h]{font-size:13px;font-weight:600;opacity:.85;}
 [data-em-h2]{font-size:12px;font-weight:600;opacity:.7;margin-top:12px;}
+/* 「再次分析」按钮（2026-12-01 岁岁要的样子）：半透明底（用灰度，跟着主题走，深色主题下也看得见）
+   + 黑色边框；禁用时半透明。 */
+[data-em-refold]{padding:2px 10px;border-radius:8px;border:1px solid #000;
+  background:rgba(127,127,127,.16);color:inherit;font-size:11px;line-height:1.6;cursor:pointer;}
+[data-em-refold]:hover{background:rgba(127,127,127,.26);}
+[data-em-refold][disabled]{opacity:.5;cursor:default;}
 [data-em-note]{font-size:12px;opacity:.7;line-height:1.7;}
 [data-em-row]{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:4px 0;}
 [data-em-card]{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.06);margin-bottom:8px;}
@@ -725,6 +731,8 @@ window.__ModuleLoader__.load({
       const 混 = (st && st.混合) || []
       // 2026-11-25：心情分两栏——「客观」是插件按 OCC 评估算出的 PAD，「主观」是她自己用 emo_mood 写的一句话 + 自评分。
       const [面, set面] = React.useState('主观')
+      const [分析中, set分析中] = React.useState(false)   // 「再次分析」按钮转圈用
+      const [分析说, set分析说] = React.useState('')       // 折完之后那行小字（成了 / 没成都得有回声）
       const 自 = st && st.self
       const 通道 = Object.keys((st && st.强度) || {})
       const 她分 = (自 && 自.scores && typeof 自.scores === 'object') ? 自.scores : {}
@@ -752,7 +760,31 @@ window.__ModuleLoader__.load({
             ? ('情绪分析：' + (排序.filter((词) => 强度(词) > 0).map((词) => 词 + ' ' + 强度(词) + '%').join(' / ') || '（没对上任何通道）'))
             : ''),
           生理提示 ? h('div', { 'data-em-note': '' }, 生理提示) : null,
-          未对上.length ? h('div', { 'data-em-note': '' }, '这些词还未收录于情绪分析档案：' + 未对上.join('、') + '（插件会尝试分析，若成功便记录进档案之中）') : null),
+          未对上.length
+            ? h('div', { 'data-em-note': '', style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+              h('span', {}, '这些词还未收录于情绪分析档案：' + 未对上.join('、') + '（插件会尝试分析，若成功便记录进档案之中）'),
+              h('button', {
+                'data-em-refold': '',
+                disabled: 分析中,
+                onClick: async () => {
+                  if (分析中) return
+                  set分析中(true); set分析说('')
+                  try {
+                    const 回 = await fetch(API + '/fold', {
+                      method: 'POST',
+                      headers: { 'content-type': 'application/json' },
+                      body: JSON.stringify({ words: 未对上 }),
+                    }).then((r) => r.json())
+                    const 成 = (回 && Array.isArray(回.成)) ? 回.成 : []
+                    const 没 = 未对上.filter((w) => !成.includes(w))
+                    if (成.length) set分析说('已收录：' + 成.join('、') + (没.length ? '；还没折出来：' + 没.join('、') : ''))
+                    else set分析说((回 && 回.error) || '这次没分析出来，过一会儿再试')
+                    if (成.length && props.刷新) props.刷新()
+                  } catch { set分析说('没连上插件，过一会儿再试') } finally { set分析中(false) }
+                },
+              }, 分析中 ? '分析中…' : '再次分析'))
+            : null,
+          分析说 ? h('div', { 'data-em-note': '' }, 分析说) : null),
         h('div', { 'data-em-sec': '' },
           h('div', { 'data-em-h': '' }, '14 项情绪 —— 主观评分分析'),
           ...(排序.length
@@ -1129,7 +1161,7 @@ window.__ModuleLoader__.load({
             onChange: (e) => set会话(e.target.value),
           },
             ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : ''))))),
-        页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话 })) : null,
+        页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话, 刷新: 刷新 })) : null,
         页 === 'rel' ? h(兜底, { key: 'rel' }, h(关系页, { st: st })) : null,
         页 === 'mem' ? h(兜底, { key: 'mem' }, h(记忆页, { 会话: 会话 })) : null,
         页 === 'log' ? h(兜底, { key: 'log' }, h(记录页, { 会话: 会话 })) : null,
@@ -1154,6 +1186,7 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
 
 
 
