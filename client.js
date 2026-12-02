@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
 [data-em-sec]{display:flex;flex-direction:column;gap:8px;margin-top:20px;}
 [data-em-h]{font-size:13px;font-weight:600;opacity:.85;}
 [data-em-h2]{font-size:12px;font-weight:600;opacity:.7;margin-top:12px;}
-/* 「再次分析」按钮（2026-12-01 岁岁要的样子）：半透明底（用灰度，跟着主题走，深色主题下也看得见）
+/* 「再次分析」按钮（2026-12-01 小明要的样子）：半透明底（用灰度，跟着主题走，深色主题下也看得见）
    + 黑色边框；禁用时半透明。 */
 [data-em-refold]{padding:2px 10px;border-radius:8px;border:1px solid #000;
   background:rgba(127,127,127,.16);color:inherit;font-size:11px;line-height:1.6;cursor:pointer;}
@@ -67,7 +67,7 @@ window.__ModuleLoader__.load({
   animation:em-wisp 11s linear infinite;}
 /* 水流方向：（从左往右）白云从 -260px 走回 0，敌/信 的渐变从 200% 走回 0 */
 @keyframes em-wisp{from{background-position:-260px 0,-260px 0,-260px 0;}to{background-position:0 0,0 0,0 0;}}
-/* 敌视：把轴平均分成六格，左浅右深（岁岁给的六色），格与格之间留一点过渡；
+/* 敌视：把轴平均分成六格，左浅右深（小明给的六色），格与格之间留一点过渡；
    它没有「水流」——用暗色内影 + 极慢的内部涌动做「粘稠」感。 */
 [data-em-fill][data-axis="敌"]{
   background-image:linear-gradient(90deg,
@@ -144,7 +144,7 @@ window.__ModuleLoader__.load({
 [data-em-flip-inner]{position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.2,.2,1);}
 [data-em-flip][data-open] [data-em-flip-inner]{transform:rotateX(180deg);}
 [data-em-flip-front],[data-em-flip-back]{backface-visibility:hidden;-webkit-backface-visibility:hidden;}
-/* 背面：**高度跟正面一样**（翻开时整页不跳，2026-11-29 岁岁定的），内容放在卡内的滚动区里滚。
+/* 背面：**高度跟正面一样**（翻开时整页不跳，2026-11-29 小明定的），内容放在卡内的滚动区里滚。
    滚动区（[data-em-back-body]）四边都比八边形往里收（内边距 20/30），所以字永远落在框内；
    外圈那两道线画在外层的 svg 上，不参与滚动 —— 这样滚到哪儿，框都还在原处。 */
 [data-em-flip-back]{position:absolute;inset:0;transform:rotateX(180deg);cursor:pointer;
@@ -157,10 +157,10 @@ window.__ModuleLoader__.load({
 [data-em-flip-back] > [data-em-back-body]{position:absolute;inset:12px;z-index:1;box-sizing:border-box;
   padding:8px 18px 8px 18px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:4px;
-  /* 写字区固定为纯白 #FFFFFF（三种关系一样；2026-11-29 岁岁试色：#EFF0F1 → #F5F3F2 → #F5FBFE → 纯白），所以字也用固定的深色，
+  /* 写字区固定为纯白 #FFFFFF（三种关系一样；2026-11-29 小明试色：#EFF0F1 → #F5F3F2 → #F5FBFE → 纯白），所以字也用固定的深色，
      不然深色主题下会变成浅字配浅底、看不清 */
   color:#26231E;}
-/* 卡里那条滚动条（2026-11-29 岁岁定）：平时完全看不见 → 鼠标进卡才淡出一条很细的（约 3px）
+/* 卡里那条滚动条（2026-11-29 小明定）：平时完全看不见 → 鼠标进卡才淡出一条很细的（约 3px）
    → 指到条上微微变宽、变深。轨道、四个角一律透明，所以不会有「白底框」。
    ⚠ 这里**绝对不能写 scrollbar-width / scrollbar-color**：Chromium 一看到这两个标准属性，
    就整个不再认 ::-webkit-scrollbar 这套，退回系统原生滚动条 —— hover 时那圈白底框就是这么来的。
@@ -178,7 +178,7 @@ window.__ModuleLoader__.load({
    外面不再加底色/圆角——这样两条都还是原来那个白底细框的样子，只是背后会被糊掉。
    注意：sticky 只在**够高的父容器**里才粘得住，所以【记忆】那边把表头、搜索栏、列表放进同一个 sec。 */
 [data-em-searchbar]{position:sticky;top:0;z-index:6;padding:2px 0;}
-/* 更新键（2026-12-02 晚，岁岁定的）：底色跟【关系】里亲近那一轴的「名字框」同色（#26231E），
+/* 更新键（2026-12-02 晚，小明定的）：底色跟【关系】里亲近那一轴的「名字框」同色（#26231E），
    字和边框都用「金瓜黄 #FCD217 → 覆盆子红 #AC1F18」渐变，两边都在慢慢流动。
    字是普通字，不描边；边框用伪元素画渐变（深色主题下也不会变成白块）。 */
 [data-em-update]{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;margin-left:10px;border:0;border-radius:10px;background:#26231E;cursor:pointer;color:inherit;animation:em-upd-breathe 2.6s ease-in-out infinite;}
@@ -238,7 +238,7 @@ window.__ModuleLoader__.load({
     }
 
     // ── 三条轴的配色：名字、名字框、卡背面那两道线 **共用这一份** ──────────────
-    // 2026-11-29 岁岁要求：关系卡背面的一外一内两道线，颜色和特效要跟正面走 ——
+    // 2026-11-29 小明要求：关系卡背面的一外一内两道线，颜色和特效要跟正面走 ——
     //   外线 ← 名字框那四条边（含呼吸）；内线 ← 名字本身（含渐变流动）。
     // 所以调色只改这里，正面背面一起变，不会再出现「名字是青的、背面还是灰的」。
     const 敌档 = ['#B21F29', '#930510', '#72090F', '#53080E', '#3D0B0D', '#020101']
@@ -277,7 +277,7 @@ window.__ModuleLoader__.load({
         return { 'data-name': '敌', style: { backgroundImage: 'linear-gradient(90deg,' + 站 + ')', color: 'transparent', opacity: 1 } }
       }
       const 信名 = () => ({ 'data-name': '信', style: { backgroundImage: 'linear-gradient(90deg,#F7E7C6,#EBCB86,#D9A84A)', color: 'transparent', opacity: 1 } })
-      // 同分时谁说话（2026-11-27 岁岁定）：亲近 > 敌视 > 信任 —— 显式写出来，
+      // 同分时谁说话（2026-11-27 小明定）：亲近 > 敌视 > 信任 —— 显式写出来，
       // 别指望 sort 的稳定性：数组顺序一改，平手就换人了
       const 轴先后 = { 亲: 0, 敌: 1, 信: 2 }
       const 最高轴 = (r) => {
@@ -306,7 +306,7 @@ window.__ModuleLoader__.load({
           h('span', 名字样式(r), (r.显示 || r.名) + (r.括号 && r.括号 !== (r.显示 || r.名) ? ' (' + r.括号 + ')' : '')))
       }
       // 搜人：名字 / 叫法 / 显示名 / 真名（括号里那个）/ 备注 / 看法 / 账号，都能搜；
-      // 2026-12-02 岁岁发现两件事：
+      // 2026-12-02 小明发现两件事：
       //   ① 以前只搜 名/昵称/显示，真名、备注、账号里的词搜不到（英文本身没问题，大小写已忽略）；
       //   ② 「找到就滚过去」在面板里不灵（滚不动，看起来像搜不到）。
       // 所以改成**边输边过滤**：只留下匹配的卡，搜不到就是空白，一眼能看出来。
@@ -402,7 +402,7 @@ window.__ModuleLoader__.load({
       const { w, h: 高 } = 尺
       const 边 = 2.5                                            // 外线离卡片边
       const 距 = 7                                              // 外线 → 内线（四边一样宽）
-      // 45° 切角：2026-11-29 岁岁说太小不了、切太大，吃进卡面；收到 h/9（10~20）。
+      // 45° 切角：2026-11-29 小明说太小不了、切太大，吃进卡面；收到 h/9（10~20）。
       // 卡片矮就自动收小，太高也不会变成一大块斜角。
       const 切 = Math.max(10, Math.min(20, Math.round(高 / 9)))
       const 点 = (边距, c) => {
@@ -424,12 +424,12 @@ window.__ModuleLoader__.load({
       const 内边 = 边 + 距
       const 内切 = Math.max(6, 切 - 距 * (2 - Math.SQRT2))   // 让斜边的垂直间距也等于 距
       const 有尺 = w > 40 && 高 > 30
-      // ── 背面那两道线的颜色/特效：跟正面走（2026-11-29 岁岁要求）──────────────
+      // ── 背面那两道线的颜色/特效：跟正面走（2026-11-29 小明要求）──────────────
       //   外线 ← 名字框那四条边：同一个色、同一个呼吸节奏（亲 9s 青↔粉 / 信 7s 金）
       //   内线 ← 名字本身：同一组渐变色，做成周期渐变让它沿着线慢慢流
       const 外 = props.外 || { 色: 'rgba(127,127,127,.5)', 动: '' }
       const 内站 = (props.内站 && props.内站.length) ? props.内站 : ['rgba(127,127,127,.5)']
-      // 两道线之间那一圈：填「名字框的底色」——亲/信 是钛金灰（近黑），敌 是米白（2026-11-29 岁岁要求）
+      // 两道线之间那一圈：填「名字框的底色」——亲/信 是钛金灰（近黑），敌 是米白（2026-11-29 小明要求）
       const 框底 = props.框底 || 'rgba(127,127,127,.18)'
       const 梯度id = 'em-flip-line-' + (props.序号 == null ? 0 : props.序号)
       // 回文色站（首尾同色）+ spreadMethod=repeat：这样按一个周期平移就等于自己叠自己，接缝看不出来
@@ -476,7 +476,7 @@ window.__ModuleLoader__.load({
             ? (r.来源 ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '来源：' + r.来源) : null)
             : (r.账号 && r.账号.length ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.账号.join('、'))
               : (r.名 && r.名 !== (r.显示 || '') ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '账号：' + r.名) : null)),
-          // 「记录时间」= 这条看法最后一次写下 / 改动的时间（看法于）——2026-12-01 岁岁确认：
+          // 「记录时间」= 这条看法最后一次写下 / 改动的时间（看法于）——2026-12-01 小明确认：
           // 取的是看法的时间没错，但标签就用「记录时间」，别另起名字。
           r.看法于
             ? h('div', { style: { fontSize: 11, opacity: 0.5 } }, '记录时间：' + 多久前(r.看法于))
@@ -510,7 +510,7 @@ window.__ModuleLoader__.load({
             + '　门槛 ' + (props.门槛 || 0.45))
           : null)
     }
-    // 「想起」这一块（2026-12-01 岁岁说未命中太吵）：**默认只显示命中的**，
+    // 「想起」这一块（2026-12-01 小明说未命中太吵）：**默认只显示命中的**，
     // 未命中的候选收进一个可展开的按钮 —— 它们还有用（「差一点被想起」、查门槛全看它们），只是不该摊在页面上。
     function 想起块(props) {
       const 想 = props.想 || {}
@@ -573,7 +573,7 @@ window.__ModuleLoader__.load({
         怨恨: '#a33c3c', 敌意: '#951322',
     }
     const 取色 = (词) => 情绪色[词] || 'rgba(90,140,255,.72)'
-    // 情绪条的颜色（2026-11-26 晚，岁岁要的）：平时一律淡蓝；到 80% 起显出自己那一族的颜色，
+    // 情绪条的颜色（2026-11-26 晚，小明要的）：平时一律淡蓝；到 80% 起显出自己那一族的颜色，
     // 分数越高越亮（80% → 暗一点的本色，100% 及以上 → 最亮 + 原有的呼吸发光）。
     const 条色 = (词, 百分) => {
       const v = Math.max(0, Math.min(140, Number(百分) || 0))
@@ -602,7 +602,7 @@ window.__ModuleLoader__.load({
         '--g2': 半透明(c, 0.30),
       }
     }
-    // 卡片跟着变色（2026-11-26 晚，岁岁要的）：有情绪到 80% 时，卡片主体保持白，
+    // 卡片跟着变色（2026-11-26 晚，小明要的）：有情绪到 80% 时，卡片主体保持白，
     // 右上角透出那一族的颜色、边沿一条细线；多条（最多取 3 条）由浅到深做渐变。
     // 只变色，不发光、不呼吸（呼吸留给情绪条自己）。
     const 半透明 = (色, a) => {
