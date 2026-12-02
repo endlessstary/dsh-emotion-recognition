@@ -178,6 +178,19 @@ window.__ModuleLoader__.load({
    外面不再加底色/圆角——这样两条都还是原来那个白底细框的样子，只是背后会被糊掉。
    注意：sticky 只在**够高的父容器**里才粘得住，所以【记忆】那边把表头、搜索栏、列表放进同一个 sec。 */
 [data-em-searchbar]{position:sticky;top:0;z-index:6;padding:2px 0;}
+/* 更新键（2026-12-02 晚，岁岁定的）：底色跟【关系】里亲近那一轴的「名字框」同色（#26231E），
+   字和边框都用「金瓜黄 #FCD217 → 覆盆子红 #AC1F18」渐变，两边都在慢慢流动。
+   字是普通字，不描边；边框用伪元素画渐变（深色主题下也不会变成白块）。 */
+[data-em-update]{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;margin-left:10px;border:0;border-radius:10px;background:#26231E;cursor:pointer;color:inherit;animation:em-upd-breathe 2.6s ease-in-out infinite;}
+/* 流动：黄→红→黄 三段，两头同色才接得上；一轮刚好走完一个周期，看不到跳格 */
+[data-em-update]::before{content:'';position:absolute;inset:0;border-radius:10px;padding:1.5px;pointer-events:none;background:linear-gradient(90deg,#FCD217,#AC1F18,#FCD217);background-size:200% 100%;animation:em-upd-flow 3.6s linear infinite;animation-delay:var(--ph,0s);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;}
+[data-em-update] > span{display:block;font-size:15px;font-weight:600;letter-spacing:1px;line-height:1;background-image:linear-gradient(90deg,#FCD217,#AC1F18,#FCD217);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:em-upd-flow 3.6s linear infinite;animation-delay:var(--ph,0s);}
+@keyframes em-upd-flow{from{background-position:200% 50%;}to{background-position:0% 50%;}}
+[data-em-update]:hover{animation-duration:1.2s;}
+/* 鼠标停上去：字和边框流得快一点（呼吸也快一点，见上面那条） */
+[data-em-update]:hover::before,[data-em-update]:hover > span{animation-duration:2.2s;}
+@keyframes em-upd-breathe{0%,100%{transform:scale(1);filter:drop-shadow(0 0 3px rgba(252,210,23,.45));opacity:.95}50%{transform:scale(1.04);filter:drop-shadow(0 0 12px rgba(172,31,24,.5));opacity:1}}
+@media (prefers-reduced-motion: reduce){[data-em-update]{animation:none}[data-em-update]::before,[data-em-update] > span{animation:none}}
 [data-em-searchbar] > input[data-em-input]{width:100%;box-sizing:border-box;
   background:rgba(255,255,255,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
 [data-em-flip]{scroll-margin-top:64px;transition:outline-color .25s;}
@@ -292,28 +305,21 @@ window.__ModuleLoader__.load({
         },
           h('span', 名字样式(r), (r.显示 || r.名) + (r.括号 && r.括号 !== (r.显示 || r.名) ? ' (' + r.括号 + ')' : '')))
       }
-      // 搜人：按名字 / 昵称 / 显示名找，找到就滚到那条（带一点高亮，免得看不见滚到哪了）
-      const 搜的人 = (q) => {
+      // 搜人：名字 / 叫法 / 显示名 / 真名（括号里那个）/ 备注 / 看法 / 账号，都能搜；
+      // 2026-12-02 岁岁发现两件事：
+      //   ① 以前只搜 名/昵称/显示，真名、备注、账号里的词搜不到（英文本身没问题，大小写已忽略）；
+      //   ② 「找到就滚过去」在面板里不灵（滚不动，看起来像搜不到）。
+      // 所以改成**边输边过滤**：只留下匹配的卡，搜不到就是空白，一眼能看出来。
+      // 「看法」故意不放进搜索：一页几百字，放进来几乎每条都能命中，等于没筛。
+      const 命中 = (r, q) => {
         const s = String(q || '').trim().toLowerCase()
-        if (!s) return -1
-        return 条.findIndex((r) => [r.名, r.昵称, r.显示].some((x) => String(x || '').toLowerCase().includes(s)))
+        if (!s) return true
+        return [
+          r.名, r.昵称, r.显示, r.全名, r.括号,
+          Array.isArray(r.账号) ? r.账号.join(' ') : r.账号,
+        ].some((x) => String(x || '').toLowerCase().includes(s))
       }
-      React.useEffect(() => {
-        const i = 搜的人(搜)
-        if (i < 0) return
-        try {
-          const el = document.querySelector('[data-rel-idx="' + i + '"]')
-          if (el && el.scrollIntoView) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            set亮(条[i].名)
-          }
-        } catch { /* 滚不动就算了 */ }
-      }, [搜])
-      React.useEffect(() => {
-        if (!亮) return
-        const t = setTimeout(() => set亮(''), 1600)
-        return () => clearTimeout(t)
-      }, [亮])
+      const 看着的 = 条.filter((r) => 命中(r, 搜))
       // 一条轴 = 名字在左上、分数在右上、条子在下（和「心情」的 14 条一个样子）
       const 轴行 = (key, 名, 值, 条子) => h('div', { key, style: { display: 'flex', flexDirection: 'column', gap: 4 } },
         h('div', { 'data-em-row': '' }, h('span', {}, 名), h('span', {}, 百分(值) + '%')),
@@ -324,7 +330,7 @@ window.__ModuleLoader__.load({
           h('input', {
             'data-em-input': '',
             type: 'search',
-            placeholder: '搜关键词：名字或昵称',
+            placeholder: '搜关键词：名字、昵称、账号',
             value: 搜,
             onChange: (e) => set搜(e.target.value),
           })),
@@ -332,13 +338,14 @@ window.__ModuleLoader__.load({
           h('div', { 'data-em-big': '' }, '关系列表'),
           h('div', { 'data-em-note': '' }, '「关系」默认为全局模式'),
           h('div', { 'data-em-note': '' }, '「关系」分为三条轴，亲近、敌视与信任，前两轴之间的关联度可调，信任轴则完全独立'),
-          h('div', { 'data-em-note': '' }, '此为判定分寸之参考，而非令大肥鱼演戏')),
-        ...(条.length
-          ? 条.map((r, i) => {
+          h('div', { 'data-em-note': '' }, '此为判定分寸之参考，而非令大肥鱼演戏'),
+          ...(搜.trim() ? [h('div', { 'data-em-note': '' }, '筛出 ' + 看着的.length + ' 条（清空搜索框显示全部）')] : [])),
+        ...(看着的.length
+          ? 看着的.map((r, i) => {
             const 开这条 = 开 === r.名
             // 背面那两道线的颜色/动效跟着正面这条轴走（名字 → 内线，名字框 → 外线）
             const [轴, 值] = 最高轴(r)
-            return h('div', { key: r.名, 'data-em-flip': '', 'data-rel-idx': i, 'data-open': 开这条 ? '' : undefined, 'data-lit': 亮 === r.名 ? '' : undefined, style: { marginTop: 12 } },
+            return h('div', { key: r.名, 'data-em-flip': '', 'data-open': 开这条 ? '' : undefined, style: { marginTop: 12 } },
               h('div', { 'data-em-flip-inner': '' },
                 h('div', { 'data-em-flip-front': '', style: { display: 'flex', flexDirection: 'column', gap: 6 } },
                   h('div', { 'data-em-meta': '', style: { marginBottom: 2 } },
@@ -372,7 +379,7 @@ window.__ModuleLoader__.load({
                   onClose: () => set开(''),
                 })))
           })
-          : [h('div', { 'data-em-note': '' }, '还没记下谁 —— 聊几轮就有了')]))
+          : [h('div', { 'data-em-note': '' }, 搜.trim() ? '没有匹配的卡（换个词试试）' : '还没记下谁 —— 聊几轮就有了')]))
     }
 
     // 关系卡背面：一块「八边形」牌子（矩形四角各切 45°）。
@@ -728,6 +735,15 @@ window.__ModuleLoader__.load({
       return 结果
     }
 
+    // 这个会话是不是关掉了心情（设置 →「会话绑定」里那只勾）；关掉时不更新也不注入，页面上说明一句
+    function 不记本会话心情(st) {
+      try {
+        const k = String((st && st.key) || '').replace(/^session-/, '')
+        const 列 = (st && st.配置 && st.配置.不记心情会话) || []
+        return Boolean(k) && Array.isArray(列) && 列.some((x) => String(x || '').trim().replace(/^session-/, '') === k)
+      } catch { return false }
+    }
+
     function 心情页(props) {
       const st = props.st
       const 混 = (st && st.混合) || []
@@ -834,6 +850,7 @@ window.__ModuleLoader__.load({
         h('div', { 'data-em-seg': '' },
           h('button', { 'data-on': 面 === '主观' ? '' : undefined, onClick: () => set面('主观') }, '主观'),
           h('button', { 'data-on': 面 === '客观' ? '' : undefined, onClick: () => set面('客观') }, '客观')),
+        ...(不记本会话心情(st) ? [h('div', { key: 'nomood', 'data-em-note': '' }, '这个会话关掉了心情（设置 →「会话绑定」里那个「心情」勾）：它不更新、也不注入，下面看到的是最后一次更新时的值。')] : []),
         ...(面 === '主观' ? [主观页] : [客观页]))
     }
 
@@ -906,6 +923,7 @@ window.__ModuleLoader__.load({
           h('div', { 'data-em-h': '' }, '会话绑定'),
           h('div', { 'data-em-note': '' }, '绑定所有会话，或只绑指定的会话。只有绑定的会话会注入、判定与记录记忆；每张卡片右边的导出可各自生成一份文件',
           h('div', { 'data-em-note': '' }, '当前状态：模式 ' + (配.绑定模式 || '全部') + '　会话 ' + 会话.length + ' 个　已勾选 ' + 绑.length + ' 个')),
+          h('div', { 'data-em-note': '' }, '绑上的会话下面有三个勾：心情 / 关系 / 记忆。取掉哪个，哪个就不在这个会话里生效——工作会话取掉「心情」，它就安静干活（不更新也不注入心情那行），关系和记忆照常。三个都取掉等于不绑（连判定都省了）。'),
           h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
             h('span', {}, '绑定所有会话'),
             h('input', { type: 'radio', name: 'em-bind', checked: 配.绑定模式 !== '指定', onChange: () => 存({ 绑定模式: '全部' }) })),
@@ -927,10 +945,30 @@ window.__ModuleLoader__.load({
                       type: 'checkbox', checked: 勾了,
                       onChange: (e) => {
                         const 新列 = e.target.checked ? [...绑, x.id] : 绑.filter((y) => y !== x.id)
-                        存({ 绑定会话: 新列 })
+                        // 取消绑定的时候，三个勾的名单里也把这个会话清掉（不然它以后重新绑上会莫名其妙少记一样）
+                        if (e.target.checked) { 存({ 绑定会话: 新列 }); return }
+                        const 去 = (v) => String(v || '').trim().replace(/^session-/, '')
+                        const 清 = (k) => (Array.isArray(配[k]) ? 配[k] : []).filter((y) => 去(y) !== 去(x.id))
+                        存({ 绑定会话: 新列, 不记心情会话: 清('不记心情会话'), 不记关系会话: 清('不记关系会话'), 不记记忆会话: 清('不记记忆会话') })
                       },
                     }),
                     h('span', {}, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : ''))),
+                  ...(勾了 ? [h('div', { key: 'sw', style: { display: 'flex', gap: 12, marginLeft: 26, paddingBottom: 6, fontSize: 11, opacity: 0.85 } },
+                    ...[['不记心情会话', '心情'], ['不记关系会话', '关系'], ['不记记忆会话', '记忆']].map(([k, 名]) => {
+                      const 名单 = Array.isArray(配[k]) ? 配[k] : (配[k] ? [配[k]] : [])
+                      const 去 = (v) => String(v || '').trim().replace(/^session-/, '')
+                      const 关了 = 名单.some((y) => 去(y) === 去(x.id))
+                      return h('label', { key: k, style: { display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' } },
+                        h('input', {
+                          type: 'checkbox', checked: !关了,
+                          onChange: (e) => {
+                            const 新 = 名单.filter((y) => 去(y) !== 去(x.id))
+                            if (!e.target.checked) 新.push(x.id)
+                            存({ [k]: 新 })
+                          },
+                        }),
+                        h('span', {}, 名))
+                    }))] : []),
                   h('div', { style: { display: 'flex', gap: 6 } },
                     h('button', {
                       'data-em-btn': '', style: { padding: '3px 8px' },
@@ -1120,6 +1158,17 @@ window.__ModuleLoader__.load({
       const [页, set页] = React.useState('mood')
       const [会话, set会话] = React.useState('')
       const [列表, set列表] = React.useState([])
+      // 2026-12-02：有新版时在会话选择框右边冒一颗「更新」（空心渐变字 + 呼吸发光）
+      const [版本, set版本] = React.useState(null)
+      const [提示, set提示] = React.useState('')
+
+      // 加 ?em-update-preview 到面板网址上，可以强行把「更新」键显示出来看样式（不影响真实判断）
+      React.useEffect(() => {
+        取('/version').then((v) => {
+          const 预览 = /em-update-preview/.test(String((typeof location !== 'undefined' && location.search) || ''))
+          set版本(预览 && v ? { ...v, 有新版: true } : v)
+        }).catch(() => {})
+      }, [])
 
       React.useEffect(() => {
         取('/sessions').then((j) => {
@@ -1154,6 +1203,29 @@ window.__ModuleLoader__.load({
       const 当前 = 列表.find((x) => x.id === 会话) || {}
       const 当前名 = 当前.title || (会话 ? 会话.slice(0, 8) : '（没有会话）')
 
+      // 有新版时才出现的「更新」键：普通字 + 金瓜黄→覆盆子红渐变（字和边框同一条渐变）
+      const 更新键 = () => h('button', {
+        'data-em-update': '',
+        title: '有新版 ' + 版本.外 + '（当前 ' + 版本.本 + '）—— 点一下复制升级命令',
+        onClick: () => {
+          // 本机是 file: 依赖（开发版）：别给 → 装，那会把本机换成 npm 上的版本
+          if (版本.装法 === 'file') {
+            set提示('本机是开发版（file: 依赖），别用 npm 装：改代码 → 构建 → 同步到 profile → 重启 DSH')
+            setTimeout(() => set提示(''), 8000)
+            return
+          }
+          const 用 = 版本.包管理 === 'pnpm' ? 'pnpm add ' : 'npm i '
+          const 命令 = (版本.目录 ? 'cd "' + 版本.目录 + '" && ' : '') + 用 + 'dsh-emotion-recognition@' + 版本.外
+          const 说 = (文) => { set提示(文); setTimeout(() => set提示(''), 8000) }
+          try {
+            const p = navigator.clipboard && navigator.clipboard.writeText(命令)
+            if (p && typeof p.then === 'function') {
+              p.then(() => 说('已复制：' + 命令 + '（跑完重启 DSH）')).catch(() => 说('复制不了，手动跑：' + 命令))
+            } else 说('复制不了，手动跑：' + 命令)
+          } catch { 说('复制不了，手动跑：' + 命令) }
+        },
+      }, h('span', {}, '更新'))
+
       return h('div', { 'data-em-wrap': '' },
         h('div', { 'data-em-topbar': '' },
           h('div', { 'data-em-tabs': '' }, 页签.map((x) =>
@@ -1162,7 +1234,9 @@ window.__ModuleLoader__.load({
             'data-em-input': '', style: { width: 220 }, value: 会话,
             onChange: (e) => set会话(e.target.value),
           },
-            ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : ''))))),
+            ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : '')))),
+          ...(版本 && 版本.有新版 ? [更新键()] : [])),
+        ...(提示 ? [h('div', { 'data-em-note': '', style: { margin: '6px 0 0' } }, 提示)] : []),
         页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话, 刷新: 刷新 })) : null,
         页 === 'rel' ? h(兜底, { key: 'rel' }, h(关系页, { st: st })) : null,
         页 === 'mem' ? h(兜底, { key: 'mem' }, h(记忆页, { 会话: 会话 })) : null,
@@ -1188,8 +1262,6 @@ window.__ModuleLoader__.load({
     }
   },
 })
-
-
 
 
 
