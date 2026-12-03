@@ -1,6 +1,6 @@
 {
   "name": "dsh-emotion-recognition",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "情绪记忆与主观心情（fork 自 xsy822/dsh-emotion-memory 0.1.4）：PAD 情绪场 + 带情感指纹的记忆 + 她自己的主观评分",
   "type": "module",
   "main": "lib/index.js",
@@ -40,7 +40,8 @@
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",
-    "检查安装.mjs"
+    "检查安装.mjs",
+    "LICENSE-鱼的记忆"
   ],
   "engines": {
     "dsh": ">=0.2.1-rc.2"
@@ -55,5 +56,6 @@
   "optionalDependencies": {
     "onnxruntime-node": "^1.31.1",
     "@huggingface/transformers": "^4.3.2"
-  }
+  },
+  "peerDependenciesMeta": {}
 }
