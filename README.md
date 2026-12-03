@@ -1,12 +1,13 @@
-# dsh-emotion-recognition
+# 铸心 · dsh-whale-heart
 
-给 DeepSeek Harness（DSH）用的情绪记忆插件：**PAD 情绪场 + 带情感指纹的记忆 + 她自己的主观评分 + 会随时间变形的情绪 + 三层记忆**。
+给 DeepSeek Harness（DSH）用的心：**PAD 情绪场 + 带情感指纹的记忆 + 她自己的主观评分 + 会随时间变形的情绪 + 三层记忆 + 一本日记**。
+（0.5.0 起改名为【铸心】，包名 `dsh-whale-heart`；数据目录和数据格式都没搬。）
 
 > **这是 fork**，上游是 [xsy822/dsh-emotion-memory](https://github.com/xsy822/dsh-emotion-memory) 0.1.4（MIT，作者 xiaoshiyan）。
 > 上游从 2025-11 起停止更新，这里按我们的用法改了若干处，并把「主观评分」「情绪的时间形状」「记忆分层」这几条线加进来。
 > 记忆的存储、检索与 `remember` 工具来自 [Yuuyuko-uu/dsh-fish-memory](https://github.com/Yuuyuko-uu/dsh-fish-memory) 的一个 fork，
 > **已经整份并进本包**（[插件许可 1.2](https://github.com/Yuuyuko-uu/dsh-fish-memory/blob/main/LICENSE)：允许改、允许商用，要求保留署名；见 `LICENSE-鱼的记忆`）。
-> 最新版本见 [Releases](https://github.com/endlessstary/dsh-emotion-recognition/releases) 或 [npm](https://www.npmjs.com/package/dsh-emotion-recognition)。
+> 最新版本见 [Releases](https://github.com/endlessstary/dsh-whale-heart/releases) 或 [npm](https://www.npmjs.com/package/dsh-whale-heart)。
 
 ## 它做什么
 
@@ -39,6 +40,8 @@
 - **睡眠 / 精力**：跨夜算一觉、没睡够被叫醒会低一档、说完「去睡了」20 分钟内回来算没睡着、连续清醒 18 小时会松。
 - **承诺**：`emo_todo` 记答应过、还没做的事；兑现加信、失约扣信（同一天第二次更重）。
 - **渠道**：每条关系记来源（qq / wechat / …）。只有有稳定身份流的会话（QQ / 微信）才自动记账。
+- **日记**（0.5.0）：一本按天记的时间线——她这一天在平台上做了什么（看视频、逛吧、发评论、回帖）。
+  放在【关系】和【记忆】之间的【日记】页签里，只读；写入口留给「鲸躯构架」（`dsh-whale-body`）。
 
 ## 相对上游的改动
 
@@ -56,7 +59,7 @@
 9. **系统注入过滤**：闹钟、日程、时间块、心情快照这类不是人说的话，不再被当成「对方」参与判定。
 10. **指代**：私聊里称「主人」（默认称呼）；群里看「昵称: 」前缀用名字，不写「他 / 对方」。
 
-## 后来又加了什么（0.2.3 → 0.4.0）
+## 后来又加了什么（0.2.3 → 0.5.0）
 
 - **每个会话三只勾**（0.3.0）：绑上的会话下面可以单独关掉「心情 / 关系 / 记忆」。
   工作会话取掉「心情」＝那边不更新也不注入心情那行；三个都取掉连判定都不跑。
@@ -76,10 +79,19 @@
   没装 fish-memory 时退回直读文件。
 - **记忆三层 + 本机设置页合并**（0.4.0）：
   - 长期「全局」、项目「区域」、本会话「会话」三层；`remember` 带 `scope`；重要度 1 自动进全局；
-  - 设置页左侧只剩一个「情绪记忆」；【记忆】页右上角「记忆管理」就是原来的「鱼的记忆」整页
+  - 设置页左侧只剩一个「铸心」；【记忆】页右上角「记忆管理」就是原来的「鱼的记忆」整页
     （增删改 / 换层 / 查重 / 生成档案 / 提炼扩词 / 导入），会直接打开当前选中的会话。
 - **首次引导**（0.3.0 → 0.4.0）：每个会话只在第一轮注入一次，说明状态那行是插件判的、各工具管什么、
   记忆分三层怎么用；建议先问一句怎么称呼，再用 `emo_name` / `emo_alias` 记下来。
+- **改名【铸心】、包名换成 `dsh-whale-heart`**（0.5.0）：界面入口、内部路由前缀（`/dsh-whale-heart/*`）一起换；
+  **数据目录照旧**（`~/.dsh/emotion-memory` 和 `~/.dsh/fish-memory`），记忆、关系、日记一条没搬。
+- **【日记】页签**（0.5.0）：在【关系】和【记忆】之间，只读 —— 给她在平台上做的事（看视频、逛吧、回帖）
+  留一本统一的时间线（`~/.dsh/emotion-memory/日记/YYYY-MM-DD.jsonl`），写入口留给后面的「鲸躯构架」。
+- **过期的记忆降权留档**（0.5.0）：被新说法取代的旧记忆不再直接埋掉，而是分数打折（默认 0.35）、
+  每轮最多带 1 条；想起来时会说「那会儿是……；后来变成了……」。改主意不用去改旧记忆，
+  **新记一条说明它过期**就行 —— 记忆是编年史，不是当前值表。自动判重（「跟新记的几乎一样」）仍然埋掉。
+- **会话绑定能全量搜**（0.5.0）：以前只列出正在跑的会话（别的会话绑不上）；现在把磁盘上开过的会话都列出来，
+  带标题、搜索框和「只看已绑的」，框内滚动看。后台任务会话显示成「（后台任务）」，免得跟自己聊过的混在一起。
 
 ## 安装
 
@@ -89,25 +101,25 @@
 不需要另外装 `dsh-fish-memory`（它的后端已经并进来了，来源与许可见文末）。
 
 ```bash
-# 从 npm 装（最简单；0.4.0 起）
-dsh plugin --profile web add dsh-emotion-recognition
+# 从 npm 装（最简单；0.5.0 起）
+dsh plugin --profile web add dsh-whale-heart
 ```
 
 ```bash
 # 从 GitHub Release 装（指定版本）
-dsh plugin --profile web add https://github.com/endlessstary/dsh-emotion-recognition/releases/download/v0.4.0/dsh-emotion-recognition-0.4.0.tgz
+dsh plugin --profile web add https://github.com/endlessstary/dsh-whale-heart/releases/download/v0.5.0/dsh-whale-heart-0.5.0.tgz
 ```
 
 也可以直接从仓库装（跟 main 走）：
 
 ```bash
-dsh plugin --profile web add github:endlessstary/dsh-emotion-recognition
+dsh plugin --profile web add github:endlessstary/dsh-whale-heart
 ```
 
-装完重启 DSH。设置页左列会出现「情绪记忆」。
+装完重启 DSH。设置页左列会出现「铸心」。
 
 > `dsh plugin add` 最后可能报 `ERR_PNPM_IGNORED_BUILDS`（onnxruntime / protobufjs 的构建脚本被忽略）——
-> 这是假报错，包已经装好了。但 dsh 可能没自动登记，要把 `dsh-emotion-recognition` 手动加进
+> 这是假报错，包已经装好了。但 dsh 可能没自动登记，要把 `dsh-whale-heart` 手动加进
 > profile 里 `package.json` 的 `dsh.profile.bundles`。
 
 ## 装完先跑一遍
@@ -117,7 +129,7 @@ node <插件目录>/检查安装.mjs
 ```
 
 它只读、不改东西：查 profile 依赖、`dsh.profile.bundles` 登记、`node_modules` 里的版本与关键文件，
-再问一下运行中的插件（`/dsh-emotion-memory/state`）——能答话才说明真的加载了。缺哪一步直接给补法。
+再问一下运行中的插件（`/dsh-whale-heart/state`）——能答话才说明真的加载了。缺哪一步直接给补法。
 
 ## 可选依赖（向量检索）
 
@@ -137,6 +149,7 @@ node <插件目录>/检查安装.mjs
   - 区域层：`~/.dsh/fish-memory/ws_<工作区>.json`
   - 全局层：`~/.dsh/fish-memory/全局.json`
 - 表情库的名字表：`stickers/names.json`（可选）
+- 日记（她这一天做了什么）：`~/.dsh/emotion-memory/日记/YYYY-MM-DD.jsonl`，一行一条 JSON；本插件只读，追加写在「鲸躯构架」那边
 
 ## 已知局限
 
@@ -151,6 +164,8 @@ node <插件目录>/检查安装.mjs
   都不认就不记账，绝不会默认成主人。
 - **记忆的情感指纹记的是「写这条记忆时的心境」，不是「这件事本身有多难」**；「反差桥」另用文字线索兜底。
 - `场合表` 按会话 id 写：新开一个会话要补一条，否则按 `默认场合`（陪伴）走。
+- **改过名，但数据目录没改名**：包叫 `dsh-whale-heart`、界面叫【铸心】，数据还在 `~/.dsh/emotion-memory`
+  和 `~/.dsh/fish-memory`。故意不搬——里面是几百条记忆和关系账，搬一次只会多一次出错的机会。
 
 ## 想请人测评什么
 
@@ -162,6 +177,7 @@ node <插件目录>/检查安装.mjs
 3. 折算表：她用的词有没有没覆盖的、折算系数合不合理。
 4. 情绪的时间形状：反刍 / 分心 / 回味 / 伤口 的倍率和窗口合不合适（设置里都能调）。
 5. 三层记忆：全局 / 区域 / 会话 的边界对不对（哪些该跨会话、哪些该留在项目里）。
+6. 过期的记忆：降权到 0.35、每轮最多带 1 条，这个力度合不合适（设置里能调）。
 
 ## License
 

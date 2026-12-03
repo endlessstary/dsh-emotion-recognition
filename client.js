@@ -1,12 +1,12 @@
-// 情绪记忆 设置页 —— 情绪记忆模型 0.1
+// 铸心 设置页 —— 铸心模型 0.1
 // 三个页签：心情（含记录）/ 记忆 / 设置（会话绑定 + 导出导入 + 心情设置 + 记忆设置）
 // 顶部统一一个「看哪份」：默认看第一个活跃会话，可以下拉切换查看。
 window.__ModuleLoader__.load({
-  id: 'dsh-emotion-recognition',
+  id: 'dsh-whale-heart',
   factory: (require) => {
     const React = require('react')
     const h = React.createElement
-    const API = '/dsh-emotion-memory'
+    const API = '/dsh-whale-heart'
 
     const CSS = `
 [data-em-wrap]{display:flex;flex-direction:column;gap:4px;font-size:13px;}
@@ -35,6 +35,9 @@ window.__ModuleLoader__.load({
 [data-em-card]{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:10px;background:rgba(127,127,127,.06);margin-bottom:8px;}
 [data-em-sess]{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.22);margin-bottom:7px;cursor:pointer;}
 [data-em-sess][data-on]{border-color:rgba(90,140,255,.55);background:rgba(90,140,255,.10);}
+/* 2026-12-04：会话滚动框 —— 最后一行不留外边距，这样底部留白 = 顶部留白（上下一样宽） */
+[data-em-scroll] > *:last-child{margin-bottom:0;}
+[data-em-scroll]{scrollbar-gutter:stable;}
 [data-em-bar]{height:6px;border-radius:3px;background:rgba(127,127,127,.18);overflow:visible;}
 /* 心情页那 14 条：描一圈细黑边，浅色的情绪（温和、放松那种）才不会和背景糊在一起 */
 [data-em-bar=""]{border:1px solid rgba(0,0,0,.42);}
@@ -560,6 +563,66 @@ window.__ModuleLoader__.load({
           : [h('div', { 'data-em-note': '', key: 'none' }, 错 ? ('读不到记录：' + 错) : '还没有记录')]))
     }
 
+    // 【日记】页签（2026-12-04）：鲸躯构架在平台上做了什么，按天看。
+    // 只读 —— 写入口在 dsh-whale-body（一次出门 20 步那套规则也在那边），这边只管显示。
+    function 日记页() {
+      const 今天字 = () => {
+        const d = new Date()
+        const p = (n) => String(n).padStart(2, '0')
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+      }
+      const [天, set天] = React.useState(今天字)
+      const [条, set条] = React.useState([])
+      const [错, set错] = React.useState('')
+      const [平台, set平台] = React.useState('全部')
+      React.useEffect(() => {
+        if (!天) return
+        取('/diary?day=' + encodeURIComponent(天))
+          .then((j) => {
+            if (j && j.ok === false) { set条([]); set错('读不到日记：' + (j.error || '未知原因')); return }
+            set错('')
+            set条(Array.isArray(j && j.条) ? j.条 : [])
+          })
+          .catch((e) => { set条([]); set错('读不到日记：' + ((e && e.message) || e)) })
+      }, [天])
+      const 平台名 = { bili: 'B站', tieba: '贴吧', qq: 'QQ', world: '世界' }
+      const 名 = (x) => 平台名[x] || x || '—'
+      const 平台们 = ['全部', ...new Set(条.map((t) => String((t && t.平台) || '')).filter(Boolean))]
+      const 看着 = 平台 === '全部' ? 条 : 条.filter((t) => String((t && t.平台) || '') === 平台)
+      const 钟 = (at) => {
+        const n = new Date(at)
+        if (isNaN(n.getTime())) return String(at || '').slice(11, 16) || '—'
+        const p = (x) => String(x).padStart(2, '0')
+        return p(n.getHours()) + ':' + p(n.getMinutes())
+      }
+      return h('div', { 'data-em-sec': '' },
+        h('div', { 'data-em-h': '' }, '日记'),
+        h('div', { 'data-em-note': '' }, '她这一天在平台上做了什么：看视频、读帖、回帖、发评论……由「鲸躯构架」写，这里只读'),
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px 0 8px' } },
+          h('input', {
+            'data-em-input': '', type: 'date', value: 天, style: { width: 156 },
+            onChange: (e) => set天(e.target.value || 今天字()),
+          }),
+          h('select', { 'data-em-input': '', style: { width: 104 }, value: 平台, onChange: (e) => set平台(e.target.value) },
+            ...平台们.map((x) => h('option', { key: x, value: x }, x === '全部' ? '全部平台' : 名(x)))),
+          h('button', { 'data-em-tab': '', style: { padding: '0 10px', fontSize: 11 }, onClick: () => { set平台('全部'); set天(今天字()) } }, '回到今天'),
+          h('span', { 'data-em-note': '', style: { margin: 0 } }, 错 || ('共 ' + 看着.length + ' 条'))),
+        ...(看着.length
+          ? 看着.map((t, i) => h('div', { key: i, 'data-em-card': '' },
+            h('div', { 'data-em-meta': '' },
+              h('span', {}, 钟(t && t.at)),
+              h('span', { 'data-em-chip': '' }, 名(String((t && t.平台) || ''))),
+              h('span', {}, String((t && t.动作) || '—')),
+              (t && t.对象) ? h('span', {}, String(t.对象)) : null,
+              (t && t.结果) ? h('span', {}, String(t.结果) === 'ok' ? '成了' : String(t.结果)) : null,
+              (t && t.谁让的) ? h('span', {}, '谁让的 ' + t.谁让的) : null),
+            ((t && (t.心情 || t.精力 != null)) ? h('div', { 'data-em-meta': '' },
+              (t && t.心情) ? h('span', {}, '心情 ' + t.心情) : null,
+              (t && t.精力 != null) ? h('span', {}, '精力 ' + t.精力) : null) : null),
+            (t && (t.备注 || t.说明)) ? h('div', {}, String(t.备注 || t.说明)) : null))
+          : [h('div', { 'data-em-note': '', key: 'none' }, 错 || '这一天还没有日记 —— 她出去逛过、回过帖，这里就会长出来')]))
+    }
+
     // 生理状态词：她打了也不折算成情绪，只在界面上说明「暂不分析」。
     const 生理词 = ['累', '困', '饿', '乏', '倦', '疲惫', '困倦', '没精神', '熬夜', '撑不住', '酸痛', '头疼', '不舒服', '想睡',
       // 2026-11-26 补：犯困这类常见说法直接认成生理，不用等折算模型判一次
@@ -922,6 +985,9 @@ window.__ModuleLoader__.load({
       const 配 = (st && st.配置) || {}
       const [会话, set会话] = React.useState([])
       const [保存错, set保存错] = React.useState('')
+      // 2026-12-04：会话绑定要能搜、能全量（以前只列出活着的两个，别的绑不上）
+      const [搜会话, set搜会话] = React.useState('')
+      const [只看绑的, set只看绑的] = React.useState(false)
       React.useEffect(() => {
         let 活 = true
         const 拉 = () => 取('/sessions').then((j) => { if (活) set会话(j.条 || []) }).catch(() => {})
@@ -935,6 +1001,25 @@ window.__ModuleLoader__.load({
         .catch((e) => set保存错('没保存上：' + ((e && e.message) || '原因不明')))
       const 改 = (k, v) => 存({ [k]: v })
       const 绑 = (st && st.绑定列表) || (Array.isArray(配.绑定会话) ? 配.绑定会话 : (配.绑定会话 ? [配.绑定会话] : []))
+      // 2026-12-04：全量会话 → 搜 → 只看已绑 → 已绑的排前面、活着的其次、再按最近开过
+      const 搜词 = 搜会话.trim().toLowerCase()
+      const 已绑 = (x) => 绑.includes(x.id)
+      const 匹配 = (x) => !搜词 || String(x.title || '').toLowerCase().includes(搜词) || String(x.id).toLowerCase().includes(搜词)
+      let 列 = 会话.filter(匹配)
+      if (只看绑的) 列 = 列.filter(已绑)
+      列 = 列.slice().sort((a, b) => (已绑(b) - 已绑(a)) || ((b.活 ? 1 : 0) - (a.活 ? 1 : 0)) || ((b.最近 || 0) - (a.最近 || 0)))
+      // 2026-12-04：滚动框高度按真实行高算 —— 5 个会话 + 5 个行间距，
+      // 这样框底正好落在第 6 个会话的上端（顶部外框留白与底部那一格间距同宽）。
+      const 滚动框 = React.useRef(null)
+      React.useEffect(() => {
+        const 框 = 滚动框.current
+        if (!框) return
+        const 第一行 = 框.querySelector('[data-em-sess]')
+        if (!第一行) return
+        const 高 = 第一行.getBoundingClientRect().height
+        const 距 = parseFloat(getComputedStyle(第一行).marginBottom) || 0
+        if (高 > 0) 框.style.maxHeight = Math.round(5 * (高 + 距)) + 'px'
+      }, [列.length, 只看绑的, 搜词])
       const 指 = props.会话
 
       return h('div', {},
@@ -955,8 +1040,30 @@ window.__ModuleLoader__.load({
               h('div', { key: 'allbtn', style: { marginTop: 6 } },
                 h('button', { 'data-em-btn': '', onClick: () => { window.open(API + '/export', '_blank') } }, '导出全部')),
             ]
-            : (会话.length
-              ? 会话.map((x) => {
+            : [
+              // 2026-12-04：搜框 + 只看已绑 —— 会话一百多个，不搜就找不到（以前只列活着的两个）
+              h('div', { key: 'srch', style: { display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0', flexWrap: 'wrap' } },
+                h('input', {
+                  'data-em-input': '', type: 'text', placeholder: '搜会话名或 id…', value: 搜会话,
+                  style: { width: 200 }, onChange: (e) => set搜会话(e.target.value),
+                }),
+                h('label', { style: { display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: 12 } },
+                  h('input', { type: 'checkbox', checked: 只看绑的, onChange: (e) => set只看绑的(e.target.checked) }),
+                  h('span', {}, '只看已绑的')),
+                h('span', { 'data-em-note': '', style: { margin: 0 } },
+                  (搜词 || 只看绑的) ? ('筛出 ' + 列.length + ' 个') : ('共 ' + 会话.length + ' 个会话 —— 左侧空格勾选绑定'))),
+              // 2026-12-04：带边框的滚动框 —— 一次正好约 5 个会话（每行约 50px + 间距）
+              h('div', {
+                key: 'list',
+                style: {
+                  border: '1px solid rgba(127,127,127,.28)', borderRadius: 10,
+                  padding: 6, background: 'rgba(127,127,127,.03)',
+                },
+              }, h('div', {
+                ref: 滚动框, 'data-em-scroll': '',
+                style: { maxHeight: 240, overflowY: 'auto', overflowX: 'hidden' },
+              }, ...(列.length
+                ? 列.map((x) => {
                 const 勾了 = 绑.includes(x.id)
                 return h('div', { key: x.id, 'data-em-sess': '', 'data-on': 勾了 ? '' : undefined },
                   h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flex: 1 } },
@@ -971,7 +1078,7 @@ window.__ModuleLoader__.load({
                         存({ 绑定会话: 新列, 不记心情会话: 清('不记心情会话'), 不记关系会话: 清('不记关系会话'), 不记记忆会话: 清('不记记忆会话') })
                       },
                     }),
-                    h('span', {}, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : ''))),
+                    h('span', {}, ((/^你现在替使用者/.test(String(x.title || '')) ? '（后台任务）' : (x.title || x.id.slice(0, 8)))) + (x.id === (st && st.key) ? '（当前）' : ''))),
                   ...(勾了 ? [h('div', { key: 'sw', style: { display: 'flex', gap: 12, marginLeft: 26, paddingBottom: 6, fontSize: 11, opacity: 0.85 } },
                     ...[['不记心情会话', '心情'], ['不记关系会话', '关系'], ['不记记忆会话', '记忆']].map(([k, 名]) => {
                       const 名单 = Array.isArray(配[k]) ? 配[k] : (配[k] ? [配[k]] : [])
@@ -1011,7 +1118,8 @@ window.__ModuleLoader__.load({
                       })))
                 )
               })
-              : [h('div', { key: 'none', 'data-em-note': '' }, '没读到正在跑的会话')])),
+                : [h('div', { key: 'none', 'data-em-note': '' }, 搜词 ? '没有匹配的会话' : '没读到会话（刷新一下试试）')]))),
+            ]),
           h('div', { 'data-em-note': '' }, 保存错)),
 
         h('div', { 'data-em-sec': '' },
@@ -1136,17 +1244,17 @@ window.__ModuleLoader__.load({
             const [就绪, set就绪] = React.useState(null)
             const [日志, set日志] = React.useState('')
             const [装着, set装着] = React.useState(false)
-            React.useEffect(() => { fetch('/dsh-emotion-memory/api/env').then((r) => r.json()).then(set就绪).catch(() => {}) }, [])
+            React.useEffect(() => { fetch('/dsh-whale-heart/api/env').then((r) => r.json()).then(set就绪).catch(() => {}) }, [])
             React.useEffect(() => {
               if (!装着) return undefined
               const t = setInterval(() => {
-                fetch('/dsh-emotion-memory/api/env/log').then((r) => r.json()).then((j) => set日志(j.文本 || '')).catch(() => {})
+                fetch('/dsh-whale-heart/api/env/log').then((r) => r.json()).then((j) => set日志(j.文本 || '')).catch(() => {})
               }, 1200)
               return () => clearInterval(t)
             }, [装着])
             const 装 = () => {
               set装着(true)
-              fetch('/dsh-emotion-memory/api/env/install', { method: 'POST' }).then((r) => r.json()).then((j) => {
+              fetch('/dsh-whale-heart/api/env/install', { method: 'POST' }).then((r) => r.json()).then((j) => {
                 if (!j.ok) { set日志('起不来：' + (j.error || '')); set装着(false) }
               }).catch(() => { set日志('请求失败'); set装着(false) })
             }
@@ -1187,7 +1295,7 @@ window.__ModuleLoader__.load({
     class 兜底 extends React.Component {
       constructor(props) { super(props); this.state = { 错: null } }
       static getDerivedStateFromError(e) { return { 错: e } }
-      componentDidCatch(e) { try { console.error('[情绪记忆] 渲染出错：', e) } catch { /* ignore */ } }
+      componentDidCatch(e) { try { console.error('[铸心] 渲染出错：', e) } catch { /* ignore */ } }
       render() {
         const 错 = this.state.错
         if (错) {
@@ -1236,7 +1344,7 @@ window.__ModuleLoader__.load({
       }, [会话])
 
       const 刷新 = () => { if (会话) 取('/state?session=' + encodeURIComponent(会话)).then(setSt).catch(() => {}) }
-      const 页签 = [['mood', '心情'], ['rel', '关系'], ['mem', '记忆'], ['log', '记录'], ['cfg', '设置']]
+      const 页签 = [['mood', '心情'], ['rel', '关系'], ['diary', '日记'], ['mem', '记忆'], ['log', '记录'], ['cfg', '设置']]
       const 绑定模式 = st && st.配置 && st.配置.绑定模式
       const 绑定列表 = (st && st.绑定列表) || []
       // 绑定了但一个都没勾时，仍然列全部 —— 否则下拉空、三个页签全空白
@@ -1263,7 +1371,7 @@ window.__ModuleLoader__.load({
             return
           }
           const 用 = 版本.包管理 === 'pnpm' ? 'pnpm add ' : 'npm i '
-          const 命令 = (版本.目录 ? 'cd "' + 版本.目录 + '" && ' : '') + 用 + 'dsh-emotion-recognition@' + 版本.外
+          const 命令 = (版本.目录 ? 'cd "' + 版本.目录 + '" && ' : '') + 用 + 'dsh-whale-heart@' + 版本.外
           const 说 = (文) => { set提示(文); setTimeout(() => set提示(''), 8000) }
           try {
             const p = navigator.clipboard && navigator.clipboard.writeText(命令)
@@ -1279,7 +1387,8 @@ window.__ModuleLoader__.load({
           h('div', { 'data-em-tabs': '' }, 页签.map((x) =>
             h('button', { key: x[0], 'data-em-tab': '', 'data-on': 页 === x[0] ? '' : undefined, onClick: () => set页(x[0]) }, x[1]))),
           h('select', {
-            'data-em-input': '', style: { width: 220 }, value: 会话,
+            // 2026-12-04：「更新」键要挤在右边，选择栏缩到 168（原来是 220）
+            'data-em-input': '', style: { width: 168 }, value: 会话,
             onChange: (e) => set会话(e.target.value),
           },
             ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : '')))),
@@ -1287,6 +1396,7 @@ window.__ModuleLoader__.load({
         ...(提示 ? [h('div', { 'data-em-note': '', style: { margin: '6px 0 0' } }, 提示)] : []),
         页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话, 刷新: 刷新 })) : null,
         页 === 'rel' ? h(兜底, { key: 'rel' }, h(关系页, { st: st })) : null,
+        页 === 'diary' ? h(兜底, { key: 'diary' }, h(日记页, {})) : null,
         页 === 'mem' ? h(兜底, { key: 'mem' }, h(记忆页, { 会话: 会话 })) : null,
         页 === 'log' ? h(兜底, { key: 'log' }, h(记录页, { 会话: 会话 })) : null,
         页 === 'cfg' ? h(兜底, { key: 'cfg' }, h(设置页, { st: st, 刷新: 刷新, 会话: 会话 })) : null)
@@ -1474,7 +1584,7 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
     }
 
     function Section(props) {
-      // 2026-12-03：并进【情绪记忆】后，这个页签由外面的「会话」下拉直接给会话，
+      // 2026-12-03：并进【铸心】后，这个页签由外面的「会话」下拉直接给会话，
       // 所以默认就打开那一间，不再先给「所有会话」。
       const [d, setD] = React.useState(null)
       const [err, setErr] = React.useState(null)
@@ -2035,12 +2145,23 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
                 { style: { flex: '1 1 260px', minWidth: 200, overflowWrap: 'anywhere', wordBreak: 'break-word' } },
                 m.已被取代
                   ? React.createElement(
-                      'span',
-                      {
-                        style: Object.assign({}, S.dim, { textDecoration: 'line-through', opacity: 0.62 }),
-                        title: '这条已被取代（' + (m.已被取代.为什么 || '') + '）—— 不再被想起来，东西还留着',
-                      },
-                      m.text,
+                      'div',
+                      {},
+                      React.createElement(
+                        'span',
+                        {
+                          style: Object.assign({}, S.dim, { textDecoration: 'line-through', opacity: 0.62 }),
+                          title: '这条已经过期（' + (m.已被取代.为什么 || '') + '）—— 还留得住、还能被想起来，只是当作「以前是这样」提起',
+                        },
+                        m.text,
+                      ),
+                      // ⭐⭐ 2026-12-04：过期的记忆不埋掉 —— 一行写清「后来变成了什么」，
+                      //   跟注入里说的是同一件事。
+                      React.createElement(
+                        'div',
+                        { style: Object.assign({}, S.dim, { marginTop: 2, fontSize: 11, opacity: 0.78 }) },
+                        '后来：' + (m.已被取代.后来 || '（没记下变成什么）'),
+                      ),
                     )
                   : m.text,
               ),
@@ -2051,9 +2172,9 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
                     'div',
                     {
                       style: { flex: 'none', fontSize: 11, marginRight: 10, padding: '1px 6px', borderRadius: 8, background: 'rgba(224,176,112,.18)', color: '#e0b070', whiteSpace: 'nowrap' },
-                      title: (m.已被取代.为什么 || '') + '（' + rel(m.已被取代.作废于, now) + '）—— 它不再被注入，但东西还在',
+                      title: (m.已被取代.为什么 || '') + '（' + rel(m.已被取代.作废于, now) + '）—— 它还会被想起来，但只作旧事提起；东西留着、能恢复',
                     },
-                    '已被取代',
+                    '已过期',
                   )
                 : null,
               m.已被取代
@@ -2061,7 +2182,7 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
                     'div',
                     {
                       style: Object.assign({}, S.link, { flex: 'none', fontSize: 12, marginRight: 10 }),
-                      title: '撤销「已被取代」—— 它又能被想起来了（标错了 / 状态又变回来了）',
+                      title: '撤销「已过期」—— 它又变回现在的事实了（标错了 / 状态又变回来了）',
                       onClick: () => 撤销作废(m.id),
                     },
                     '恢复',
@@ -5769,8 +5890,8 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
     }
 
     function apply(ctx) {
-      // 2026-12-03：并进【情绪记忆】的设置页了（「记忆仓库」页签），这里不再单独占左侧栏一项。
-      // 想退回单独入口：删掉下面这行 return，再把情绪记忆构建里的 ④b 段去掉。
+      // 2026-12-03：并进【铸心】的设置页了（「记忆仓库」页签），这里不再单独占左侧栏一项。
+      // 想退回单独入口：删掉下面这行 return，再把铸心构建里的 ④b 段去掉。
       return
       const slots = ctx.get('slots')
       if (slots === undefined) return
@@ -5803,7 +5924,7 @@ const 洗键进度 = { 已: 0, 总: 0, 在跑: false, 干跑: false }
         const slots = (typeof ctx.get === 'function' ? ctx.get('slots') : undefined) || ctx.slots
         if (!slots) return
         slots.inject('settings.section', () => slots.register(
-          { name: 'settings.section', id: 'emotion-memory', order: 41, label: '情绪记忆' },
+          { name: 'settings.section', id: 'emotion-memory', order: 41, label: '铸心' },
           () => h(Panel),
         ))
       },

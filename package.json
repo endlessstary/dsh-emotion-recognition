@@ -1,7 +1,7 @@
 {
-  "name": "dsh-emotion-recognition",
-  "version": "0.4.0",
-  "description": "情绪记忆与主观心情（fork 自 xsy822/dsh-emotion-memory 0.1.4）：PAD 情绪场 + 带情感指纹的记忆 + 她自己的主观评分",
+  "name": "dsh-whale-heart",
+  "version": "0.5.0",
+  "description": "铸心：PAD 情绪场 + 带情感指纹的记忆 + 她自己的主观评分（fork 自 xsy822/dsh-emotion-memory 0.1.4）",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -48,9 +48,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/endlessstary/dsh-emotion-recognition.git"
+    "url": "https://github.com/endlessstary/dsh-whale-heart.git"
   },
-  "homepage": "https://github.com/endlessstary/dsh-emotion-recognition#readme",
+  "homepage": "https://github.com/endlessstary/dsh-whale-heart#readme",
   "author": "fork by 琉璃千忆的运维（上游作者 xiaoshiyan）",
   "dependencies": {},
   "optionalDependencies": {

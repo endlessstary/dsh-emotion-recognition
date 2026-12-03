@@ -1,7 +1,7 @@
 // 检查安装：装完这个插件之后跑一遍，看它是不是真的挂上了。
 //
 // 之所以要有这个：`dsh plugin add` 有时候包装进了 node_modules，却没登记进 profile 的
-// `dsh.profile.bundles`（或者反过来），表现就是「装完了但设置页没出现情绪记忆」。
+// `dsh.profile.bundles`（或者反过来），表现就是「装完了但设置页没出现铸心」。
 // 这个脚本把该对的东西一次性对完，缺哪步就告诉你怎么补。
 //
 // 用法（在任意目录跑都行）：
@@ -15,7 +15,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 
-const 包名 = 'dsh-emotion-recognition'
+const 包名 = 'dsh-whale-heart'
 const 参 = process.argv.slice(2)
 const 取 = (名, 默认 = '') => {
   const i = 参.indexOf('--' + 名)
@@ -89,7 +89,7 @@ else 警('还没有数据目录', '正常：第一次跑起来之后才会有 ' 
 
 // ③ 问一下运行中的插件（能答话才说明真的加载了）
 if (端口 && 端口 !== '0') {
-  const 地址 = 'http://127.0.0.1:' + 端口 + '/dsh-emotion-memory/state'
+  const 地址 = 'http://127.0.0.1:' + 端口 + '/dsh-whale-heart/state'
   try {
     const r = await fetch(地址, { signal: AbortSignal.timeout(5000) })
     if (!r.ok) 错('插件接口返回 ' + r.status, '地址：' + 地址 + '\n    可能是 dsh 没起，或者插件没加载')
@@ -103,5 +103,5 @@ if (端口 && 端口 !== '0') {
   }
 }
 
-console.log('\n' + (失败 ? '有 ' + 失败 + ' 项没通过' + (警告 ? '、' + 警告 + ' 项提醒' : '') + '，按上面的补法处理就行。' : '全部通过 ✓' + (警告 ? '（' + 警告 + ' 项只是提醒）' : '') + '\n装好了，重启 DSH，设置页左列会出现「情绪记忆」。'))
+console.log('\n' + (失败 ? '有 ' + 失败 + ' 项没通过' + (警告 ? '、' + 警告 + ' 项提醒' : '') + '，按上面的补法处理就行。' : '全部通过 ✓' + (警告 ? '（' + 警告 + ' 项只是提醒）' : '') + '\n装好了，重启 DSH，设置页左列会出现「铸心」。'))
 process.exit(失败 ? 1 : 0)
