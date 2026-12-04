@@ -563,8 +563,8 @@ window.__ModuleLoader__.load({
           : [h('div', { 'data-em-note': '', key: 'none' }, 错 ? ('读不到记录：' + 错) : '还没有记录')]))
     }
 
-    // 【日记】页签（2026-12-04）：鲸躯构架在平台上做了什么，按天看。
-    // 只读 —— 写入口在 dsh-whale-body（一次出门 20 步那套规则也在那边），这边只管显示。
+    // 【日记】页签（2026-12-04）：一天一篇 md —— **她自己写的自述**，不是动作流水。
+    // 只读：世界 / 贴吧 / 鲸躯构架都往 ~/.dsh/emotion-memory/日记/ 追加，这边只负责显示。
     function 日记页() {
       const 今天字 = () => {
         const d = new Date()
@@ -572,55 +572,92 @@ window.__ModuleLoader__.load({
         return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
       }
       const [天, set天] = React.useState(今天字)
-      const [条, set条] = React.useState([])
+      const [md, setMd] = React.useState('')
+      const [日子, set日子] = React.useState([])
       const [错, set错] = React.useState('')
-      const [平台, set平台] = React.useState('全部')
       React.useEffect(() => {
         if (!天) return
         取('/diary?day=' + encodeURIComponent(天))
           .then((j) => {
-            if (j && j.ok === false) { set条([]); set错('读不到日记：' + (j.error || '未知原因')); return }
+            if (j && j.ok === false) { setMd(''); set错('读不到日记：' + (j.error || '未知原因')); return }
             set错('')
-            set条(Array.isArray(j && j.条) ? j.条 : [])
+            setMd(String((j && j.md) || ''))
+            if (Array.isArray(j && j.日子)) set日子(j.日子)
           })
-          .catch((e) => { set条([]); set错('读不到日记：' + ((e && e.message) || e)) })
+          .catch((e) => { setMd(''); set错('读不到日记：' + ((e && e.message) || e)) })
       }, [天])
-      const 平台名 = { bili: 'B站', tieba: '贴吧', qq: 'QQ', world: '世界' }
-      const 名 = (x) => 平台名[x] || x || '—'
-      const 平台们 = ['全部', ...new Set(条.map((t) => String((t && t.平台) || '')).filter(Boolean))]
-      const 看着 = 平台 === '全部' ? 条 : 条.filter((t) => String((t && t.平台) || '') === 平台)
-      const 钟 = (at) => {
-        const n = new Date(at)
-        if (isNaN(n.getTime())) return String(at || '').slice(11, 16) || '—'
-        const p = (x) => String(x).padStart(2, '0')
-        return p(n.getHours()) + ':' + p(n.getMinutes())
+      // 2026-12-04：日期按钮换成**月历** —— 同一个月一个框，年在上、月份带左右箭头，下面日期格。
+      // 有日记的日子才能点，没写的灰掉；今天有蓝框。
+      const [月, set月] = React.useState(() => String(天).slice(0, 7))
+      React.useEffect(() => { if (/^\d{4}-\d{2}$/.test(String(天).slice(0, 7))) set月(String(天).slice(0, 7)) }, [天])
+      const 有日 = new Set(日子)
+      const 今字 = 今天字()
+      const 月历 = (() => {
+        const 部 = String(月).split('-').map(Number)
+        const y = 部[0], m = 部[1]
+        if (!y || !m) return null
+        const 起 = new Date(y, m - 1, 1).getDay()      // 周日 = 0
+        const 共 = new Date(y, m, 0).getDate()
+        const 格 = []
+        for (let i = 0; i < 起; i++) 格.push(null)
+        for (let d = 1; d <= 共; d++) 格.push(d)
+        return { y: y, m: m, 格: 格 }
+      })()
+      const 移月 = (n) => {
+        const 部 = String(月).split('-').map(Number)
+        const d = new Date(部[0], 部[1] - 1 + n, 1)
+        set月(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2))
       }
+      const 行们 = String(md || '').split('\n').map((行, i) => {
+        const t = 行.replace(/\s+$/, '')
+        if (/^#\s/.test(t)) return h('div', { key: i, 'data-em-h': '', style: { marginTop: 2 } }, t.replace(/^#\s+/, ''))
+        if (/^##\s/.test(t)) return h('div', { key: i, 'data-em-h2': '', style: { marginTop: 14 } }, t.replace(/^##\s+/, ''))
+        if (/^-\s/.test(t)) return h('div', { key: i, style: { marginLeft: 12, lineHeight: 1.9 } }, '· ' + t.replace(/^-\s+/, ''))
+        if (/^<!--/.test(t)) return null
+        if (!t.trim()) return null
+        return h('div', { key: i, style: { lineHeight: 1.95, marginTop: 2 } }, t)
+      }).filter(Boolean)
       return h('div', { 'data-em-sec': '' },
         h('div', { 'data-em-h': '' }, '日记'),
-        h('div', { 'data-em-note': '' }, '她这一天在平台上做了什么：看视频、读帖、回帖、发评论……由「鲸躯构架」写，这里只读'),
+        h('div', { 'data-em-note': '' }, '她自己写的话：今天看到什么、想到什么、想跟谁说 —— 不是流水。世界、贴吧、鲸躯构架都往同一天这一篇里追加，这里只读。'),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px 0 8px' } },
           h('input', {
             'data-em-input': '', type: 'date', value: 天, style: { width: 156 },
             onChange: (e) => set天(e.target.value || 今天字()),
           }),
-          h('select', { 'data-em-input': '', style: { width: 104 }, value: 平台, onChange: (e) => set平台(e.target.value) },
-            ...平台们.map((x) => h('option', { key: x, value: x }, x === '全部' ? '全部平台' : 名(x)))),
-          h('button', { 'data-em-tab': '', style: { padding: '0 10px', fontSize: 11 }, onClick: () => { set平台('全部'); set天(今天字()) } }, '回到今天'),
-          h('span', { 'data-em-note': '', style: { margin: 0 } }, 错 || ('共 ' + 看着.length + ' 条'))),
-        ...(看着.length
-          ? 看着.map((t, i) => h('div', { key: i, 'data-em-card': '' },
-            h('div', { 'data-em-meta': '' },
-              h('span', {}, 钟(t && t.at)),
-              h('span', { 'data-em-chip': '' }, 名(String((t && t.平台) || ''))),
-              h('span', {}, String((t && t.动作) || '—')),
-              (t && t.对象) ? h('span', {}, String(t.对象)) : null,
-              (t && t.结果) ? h('span', {}, String(t.结果) === 'ok' ? '成了' : String(t.结果)) : null,
-              (t && t.谁让的) ? h('span', {}, '谁让的 ' + t.谁让的) : null),
-            ((t && (t.心情 || t.精力 != null)) ? h('div', { 'data-em-meta': '' },
-              (t && t.心情) ? h('span', {}, '心情 ' + t.心情) : null,
-              (t && t.精力 != null) ? h('span', {}, '精力 ' + t.精力) : null) : null),
-            (t && (t.备注 || t.说明)) ? h('div', {}, String(t.备注 || t.说明)) : null))
-          : [h('div', { 'data-em-note': '', key: 'none' }, 错 || '这一天还没有日记 —— 她出去逛过、回过帖，这里就会长出来')]))
+          h('button', { 'data-em-tab': '', style: { padding: '0 10px', fontSize: 11 }, onClick: () => set天(今天字()) }, '回到今天'),
+          h('span', { 'data-em-note': '', style: { margin: 0 } }, 错 || (日子.length ? '有日记的日子 ' + 日子.length + ' 天' : ''))),
+        ...(月历 ? [h('div', { key: 'cal', 'data-em-card': '', style: { padding: '10px 12px', marginBottom: 10, maxWidth: 380 } },
+          h('div', { style: { textAlign: 'center', fontSize: 12, opacity: 0.7 } }, 月历.y + ' 年'),
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, margin: '2px 0 8px' } },
+            h('button', { type: 'button', 'data-em-tab': '', style: { padding: '0 9px' }, title: '上一个月', onClick: () => 移月(-1) }, '‹'),
+            h('span', { style: { fontSize: 14, fontWeight: 600, minWidth: 56, textAlign: 'center' } }, 月历.m + ' 月'),
+            h('button', { type: 'button', 'data-em-tab': '', style: { padding: '0 9px' }, title: '下一个月', onClick: () => 移月(1) }, '›')),
+          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 } },
+            ...['日', '一', '二', '三', '四', '五', '六'].map((w, i) => h('div', { key: 'w' + i, style: { textAlign: 'center', fontSize: 10, opacity: 0.5, paddingBottom: 2 } }, w)),
+            ...月历.格.map((d, i) => {
+              if (d == null) return h('div', { key: 'e' + i })
+              const 日字 = 月历.y + '-' + ('0' + 月历.m).slice(-2) + '-' + ('0' + d).slice(-2)
+              const 写了 = 有日.has(日字)
+              const 选中 = 日字 === 天
+              return h('button', {
+                key: 日字, type: 'button',
+                'data-em-tab': '', 'data-on': 选中 ? '' : undefined,
+                title: 日字 + (写了 ? '' : '（这天没写日记）'),
+                style: {
+                  padding: '4px 0', fontSize: 12, textAlign: 'center',
+                  cursor: 写了 ? 'pointer' : 'default',
+                  opacity: 写了 ? 1 : 0.28,
+                  fontWeight: 写了 ? 600 : 400,
+                  outline: 日字 === 今字 && !选中 ? '1px solid rgba(90,140,255,.45)' : 'none',
+                },
+                onClick: () => { if (写了) set天(日字) },
+              }, d)
+            })),
+        )] : []),
+        ...(行们.length
+          ? [h('div', { key: 'md', 'data-em-card': '', style: { padding: '14px 16px' } }, ...行们)]
+          : [h('div', { key: 'none', 'data-em-note': '' }, 错 || '这一天还没有日记')]))
     }
 
     // 生理状态词：她打了也不折算成情绪，只在界面上说明「暂不分析」。
@@ -901,7 +938,7 @@ window.__ModuleLoader__.load({
             ? '成分：' + 混.map((x) => x[0] + ' ' + Math.round(x[1] * 100) + '%').join(' / ')
             : '还没有成形的情绪'),
           h('div', { 'data-em-sub': '' }, '派生：' + (Object.entries((st && st.派生) || {})
-            .filter(([, v]) => Number(v) > 0)
+            .filter(([, v]) => Number(v) > 0.05)   // 2026-12-04：过滤掉 0.x% 的噪声（加了「爱欲」之后更明显）
             .sort((a, b) => b[1] - a[1])
             .map(([k, v]) => k + ' ' + Math.round(Number(v) * 100) + '%')
             .join('　') || '无')),
@@ -1312,11 +1349,20 @@ window.__ModuleLoader__.load({
     function Panel() {
       const [st, setSt] = React.useState(null)
       const [页, set页] = React.useState('mood')
-      const [会话, set会话] = React.useState('')
+      // 2026-12-04：记住上次看的是哪个会话 —— 关掉面板再打开，还是那个
+      //   （先算成字符串再交给 useState：自检那边的 useState 不认函数初始值）
+      const 上次看 = (() => {
+        try { return String(localStorage.getItem('em-看哪个会话') || '') } catch { return '' }
+      })()
+      const [会话, set会话] = React.useState(上次看)
       const [列表, set列表] = React.useState([])
       // 2026-12-02：有新版时在会话选择框右边冒一颗「更新」（空心渐变字 + 呼吸发光）
       const [版本, set版本] = React.useState(null)
       const [提示, set提示] = React.useState('')
+      // 2026-12-04：顶上看哪个会话，下拉里带搜索（绑的多了才找得到）
+      const [挑开, set挑开] = React.useState(false)
+      const [挑词, set挑词] = React.useState('')
+      const 挑框 = React.useRef(null)   // 点右边那个 ▾ 时把光标放进输入框，两处点击效果一样
 
       // 加 ?em-update-preview 到面板网址上，可以强行把「更新」键显示出来看样式（不影响真实判断）
       React.useEffect(() => {
@@ -1358,6 +1404,12 @@ window.__ModuleLoader__.load({
       }, [可看.map((x) => x.id).join(','), 会话])
       const 当前 = 列表.find((x) => x.id === 会话) || {}
       const 当前名 = 当前.title || (会话 ? 会话.slice(0, 8) : '（没有会话）')
+      // 2026-12-04：顶上看哪个会话 —— 挑词过滤（绑的会话多了才找得到）
+      const 挑列 = (() => {
+        const q = 挑词.trim().toLowerCase()
+        if (!q) return 可看
+        return 可看.filter((x) => String(x.title || '').toLowerCase().includes(q) || String(x.id).toLowerCase().includes(q))
+      })()
 
       // 有新版时才出现的「更新」键：普通字 + 金瓜黄→覆盆子红渐变（字和边框同一条渐变）
       const 更新键 = () => h('button', {
@@ -1386,12 +1438,67 @@ window.__ModuleLoader__.load({
         h('div', { 'data-em-topbar': '' },
           h('div', { 'data-em-tabs': '' }, 页签.map((x) =>
             h('button', { key: x[0], 'data-em-tab': '', 'data-on': 页 === x[0] ? '' : undefined, onClick: () => set页(x[0]) }, x[1]))),
-          h('select', {
-            // 2026-12-04：「更新」键要挤在右边，选择栏缩到 168（原来是 220）
-            'data-em-input': '', style: { width: 168 }, value: 会话,
-            onChange: (e) => set会话(e.target.value),
-          },
-            ...可看.map((x) => h('option', { key: x.id, value: x.id }, (x.title || x.id.slice(0, 8)) + (x.id === (st && st.key) ? '（当前）' : '')))),
+          // 2026-12-04：会话选择栏 —— 左半边是**能直接打字搜**的输入框，右边那个小三角是**单独的按钮**，
+          //   点它才展开全部会话（不搜的时候也能翻），两件事各管各的。
+          h('div', { style: { position: 'relative', zIndex: 挑开 ? 41 : 'auto' } },
+            h('div', {
+              style: {
+                display: 'flex', alignItems: 'center', width: 196,
+                border: '1px solid rgba(127,127,127,.28)', borderRadius: 8, overflow: 'hidden',
+              },
+            },
+              h('input', {
+                ref: 挑框,
+                'data-em-input': '', type: 'text', value: 挑词, placeholder: 当前名,
+                title: '点一下就能打字搜会话',
+                style: { flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: '5px 8px', fontSize: 12, outline: 'none' },
+                onFocus: () => set挑开(true),
+                onChange: (e) => { set挑词(e.target.value); set挑开(true) },
+              }),
+              h('button', {
+                type: 'button', title: '展开全部会话',
+                style: {
+                  flex: 'none', border: 0, borderLeft: '1px solid rgba(127,127,127,.22)',
+                  background: 'transparent', color: 'inherit', cursor: 'pointer',
+                  padding: '5px 9px', fontSize: 12, lineHeight: 1.2,
+                },
+                // 点三角也把光标放进输入框：两处点击效果一样，都能立刻打字
+                onClick: () => { set挑开(true); try { 挑框.current && 挑框.current.focus() } catch { /* ignore */ } },
+              }, '▾')),
+            ...(挑开 ? [
+              h('div', { key: 'mask', style: { position: 'fixed', inset: 0, zIndex: 39 }, onClick: () => { set挑开(false); set挑词('') } }),
+              h('div', {
+                key: 'pop',
+                style: {
+                  position: 'absolute', top: '100%', left: 0, zIndex: 40, marginTop: 4,
+                  width: 300, padding: 6, borderRadius: 8,
+                  background: 'Canvas', color: 'CanvasText',
+                  border: '1px solid rgba(127,127,127,.35)',
+                  boxShadow: '0 10px 28px rgba(0,0,0,.22)',
+                },
+              },
+                h('div', { style: { maxHeight: 260, overflowY: 'auto' } },
+                  ...(挑列.length
+                    ? 挑列.map((x) => h('div', {
+                      key: x.id,
+                      style: {
+                        padding: '6px 8px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        background: x.id === 会话 ? 'rgba(90,140,255,.16)' : 'transparent',
+                      },
+                      title: (x.title || x.id) + (x.id === (st && st.key) ? '（当前）' : ''),
+                      onClick: () => {
+                        set会话(x.id)
+                        try { localStorage.setItem('em-看哪个会话', x.id) } catch { /* 存不了就算了 */ }
+                        set挑开(false)
+                        set挑词('')
+                      },
+                    }, (x.title || x.id.slice(0, 12)) + (x.id === (st && st.key) ? '（当前）' : '')))
+                    : [h('div', { key: 'none', 'data-em-note': '', style: { padding: '6px 8px' } }, '没有匹配的会话')]),
+                ),
+              ),
+            ] : []),
+          ),
           ...(版本 && 版本.有新版 ? [更新键()] : [])),
         ...(提示 ? [h('div', { 'data-em-note': '', style: { margin: '6px 0 0' } }, 提示)] : []),
         页 === 'mood' ? h(兜底, { key: 'mood' }, h(心情页, { st: st, 会话: 会话, 刷新: 刷新 })) : null,
