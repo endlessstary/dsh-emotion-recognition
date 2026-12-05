@@ -73,10 +73,10 @@ if (!fs.existsSync(档案目录)) {
         if (m && m[0] !== v)
           警('依赖写的是 ' + m[0] + '，但装好的是 v' + v, '如果刚升级过，重新装一次；或者这是 profile 里另装了一份')
         // 关键文件
-        for (const f of ['lib/index.js', 'client.js', 'cordis.patch.yml']) {
+        for (const f of ['lib/index.js', 'lib/日记.js', 'client.js', 'cordis.patch.yml']) {
           if (!fs.existsSync(path.join(包目录, f))) 错('包里少了 ' + f, '这个包不完整，重新装一次')
         }
-        对('包内文件齐（lib/index.js、client.js、cordis.patch.yml）')
+        对('包内文件齐（lib/index.js、lib/日记.js、client.js、cordis.patch.yml）')
       } else 错('node_modules 里没有这个包', '补法：在 profile 目录跑 pnpm install；或者 dsh plugin --profile ' + 档案 + ' add ' + 包名 + ' 重新装')
     }
   }

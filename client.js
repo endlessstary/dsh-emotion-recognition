@@ -619,27 +619,33 @@ window.__ModuleLoader__.load({
       }).filter(Boolean)
       return h('div', { 'data-em-sec': '' },
         h('div', { 'data-em-h': '' }, '日记'),
-        h('div', { 'data-em-note': '' }, '她自己写的话：今天看到什么、想到什么、想跟谁说 —— 不是流水。世界、贴吧、鲸躯构架都往同一天这一篇里追加，这里只读。'),
+        h('div', { 'data-em-note': '' }, '大肥鱼的日常记录~'),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '4px 0 8px' } },
           h('input', {
             'data-em-input': '', type: 'date', value: 天, style: { width: 156 },
             onChange: (e) => set天(e.target.value || 今天字()),
           }),
           h('button', { 'data-em-tab': '', style: { padding: '0 10px', fontSize: 11 }, onClick: () => set天(今天字()) }, '回到今天'),
-          h('span', { 'data-em-note': '', style: { margin: 0 } }, 错 || (日子.length ? '有日记的日子 ' + 日子.length + ' 天' : ''))),
-        ...(月历 ? [h('div', { key: 'cal', 'data-em-card': '', style: { padding: '10px 12px', marginBottom: 10, maxWidth: 380 } },
+          h('span', { 'data-em-note': '', style: { margin: 0 } }, 错 || (日子.length ? '日常已记录 ' + 日子.length + ' 天' : ''))),
+        ...(月历 ? [h('div', { key: 'cal', 'data-em-card': '', style: {
+          padding: '10px 12px', marginBottom: 10, width: '100%', maxWidth: 380, marginLeft: 'auto', marginRight: 'auto',
+          // 2026-12-05 岁岁要的：黑描边 + 左下→右上的四段浅灰渐变（#FAFBFC → #F5F6F7 → #E6E7E9 → #EDEEF0）
+          border: '1px solid #000',
+          background: 'linear-gradient(to top right, #FAFBFC, #F5F6F7, #E6E7E9, #EDEEF0)',
+        } },
           h('div', { style: { textAlign: 'center', fontSize: 12, opacity: 0.7 } }, 月历.y + ' 年'),
           h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, margin: '2px 0 8px' } },
             h('button', { type: 'button', 'data-em-tab': '', style: { padding: '0 9px' }, title: '上一个月', onClick: () => 移月(-1) }, '‹'),
             h('span', { style: { fontSize: 14, fontWeight: 600, minWidth: 56, textAlign: 'center' } }, 月历.m + ' 月'),
             h('button', { type: 'button', 'data-em-tab': '', style: { padding: '0 9px' }, title: '下一个月', onClick: () => 移月(1) }, '›')),
           h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 } },
-            ...['日', '一', '二', '三', '四', '五', '六'].map((w, i) => h('div', { key: 'w' + i, style: { textAlign: 'center', fontSize: 10, opacity: 0.5, paddingBottom: 2 } }, w)),
+            ...['日', '一', '二', '三', '四', '五', '六'].map((w, i) => h('div', { key: 'w' + i, style: { textAlign: 'center', fontSize: 10, color: '#000', paddingBottom: 2 } }, w)),
             ...月历.格.map((d, i) => {
               if (d == null) return h('div', { key: 'e' + i })
               const 日字 = 月历.y + '-' + ('0' + 月历.m).slice(-2) + '-' + ('0' + d).slice(-2)
               const 写了 = 有日.has(日字)
               const 选中 = 日字 === 天
+              const 是今 = 日字 === 今字
               return h('button', {
                 key: 日字, type: 'button',
                 'data-em-tab': '', 'data-on': 选中 ? '' : undefined,
@@ -649,7 +655,9 @@ window.__ModuleLoader__.load({
                   cursor: 写了 ? 'pointer' : 'default',
                   opacity: 写了 ? 1 : 0.28,
                   fontWeight: 写了 ? 600 : 400,
-                  outline: 日字 === 今字 && !选中 ? '1px solid rgba(90,140,255,.45)' : 'none',
+                  // 2026-12-05 岁岁最后定的：写过日记的日子 = 黑边；今天 = 蓝边（今天优先）
+                  borderColor: 是今 ? '#5A8CFF' : (写了 ? '#000' : undefined),
+                  outline: 是今 && !选中 ? '1px solid rgba(90,140,255,.45)' : 'none',
                 },
                 onClick: () => { if (写了) set天(日字) },
               }, d)
@@ -966,11 +974,12 @@ window.__ModuleLoader__.load({
       const [条, set条] = React.useState([])
       const [总, set总] = React.useState(0)
       const [偏, set偏] = React.useState(0)
+      const [记心情, set记心情] = React.useState(true)   // 这个会话有没有心情（关了的会话，记忆本来就不带指纹）
       const [忙, set忙] = React.useState(false)
       const 拉 = (起, 词, 覆盖) => {
         set忙(true)
         return 取('/memories?limit=20&offset=' + 起 + '&q=' + encodeURIComponent(词 || '') + '&session=' + encodeURIComponent(props.会话 || ''))
-          .then((j) => { set总(j.总 || 0); set偏(起); set条((旧) => (覆盖 ? (j.条 || []) : 旧.concat(j.条 || []))) })
+          .then((j) => { set总(j.总 || 0); set偏(起); set条((旧) => (覆盖 ? (j.条 || []) : 旧.concat(j.条 || []))); if (typeof j.记心情 === 'boolean') set记心情(j.记心情) })
           .finally(() => set忙(false))
       }
       React.useEffect(() => { if (props.会话) 拉(0, '', true) }, [props.会话])
@@ -1009,8 +1018,10 @@ window.__ModuleLoader__.load({
               m.最近想起 ? h('span', {}, '最近想起 ' + new Date(m.最近想起).toLocaleString()) : null),
             h('div', { 'data-em-meta': '' },
               m.affect
-                ? h('span', { 'data-em-chip': '' }, '当时：' + (m.affect.词 || '—') + ' P' + m.affect.P + ' A' + m.affect.A + ' D' + m.affect.D + (m.affect.lastMood ? '　最近想起：' + m.affect.lastMood : ''))
-                : h('span', {}, '（没有指纹）'),
+                ? (m.affect.补盖
+                  ? h('span', { 'data-em-chip': '', title: '这条写的时候没记心情，是后来某一轮拿当时的心情补上的（不是「当时」）' }, '当时没记（后来补的）')
+                  : h('span', { 'data-em-chip': '' }, '当时：' + (m.affect.词 || '—') + ' P' + m.affect.P + ' A' + m.affect.A + ' D' + m.affect.D + (m.affect.lastMood ? '　最近想起：' + m.affect.lastMood : '') + (m.affect.来自 ? '　（' + m.affect.来自 + '）' : '')))
+                : h('span', {}, 记心情 ? '（没有指纹）' : '（这个会话不记心情）'),
               (m.tags || []).slice(0, 4).map((t) => h('span', { key: t }, '#' + t))))),
           h('div', { style: { display: 'flex', gap: 8, marginTop: 6 } },
             h('button', { 'data-em-btn': '', disabled: 忙, onClick: () => 拉(偏 + 20, q, false) }, 忙 ? '读着…' : '再往前看 20 条'))))
@@ -1191,6 +1202,7 @@ window.__ModuleLoader__.load({
             h('input', { type: 'checkbox', checked: 配.反刍 !== false, onChange: (e) => 存({ 反刍: e.target.checked }) })),
           h(数字, { 键: '反刍次数', 名: '同一件事提到几次算反刍', 值: 配.反刍次数, 步: 1, 存: 改, 说明: '两小时窗口内相似的事提到这么多次；默认 3' }),
           h(数字, { 键: '反刍窗分钟', 名: '反刍的观察窗（分钟）', 值: 配.反刍窗分钟, 步: 10, 存: 改, 说明: '默认 120 分钟' }),
+          h(数字, { 键: '事件空闲分', 名: '一场事闲多久算完（分钟）', 值: 配.事件空闲分, 步: 5, 存: 改, 说明: '这是兜底，不是事件时长上限：沉默超过这么久才算这场结束；连续聊不会因为到点就切。默认 30；调到 60/120 可以让「隔一阵又聊起同一件事」仍算同一场' }),
           h(数字, { 键: '反刍拖长倍', 名: '反刍时拖长几倍', 值: 配.反刍拖长倍, 步: 0.1, 存: 改, 说明: '那条情绪的半衰乘这个；文献里效应量不大，1.3~1.5 就够，默认 1.4' }),
           h(数字, { 键: '分心加快倍', 名: '分心时加快几倍', 值: 配.分心加快倍, 步: 0.1, 存: 改, 说明: '只要她真的去做了别的事（自己的时间 / 在做事 / 话题转开）就生效；默认 1.5' }),
           h('label', { 'data-em-row': '', style: { cursor: 'pointer' } },
