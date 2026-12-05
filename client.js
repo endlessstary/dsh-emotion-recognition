@@ -184,7 +184,7 @@ window.__ModuleLoader__.load({
 /* 更新键（2026-12-02 晚，小明定的）：底色跟【关系】里亲近那一轴的「名字框」同色（#26231E），
    字和边框都用「金瓜黄 #FCD217 → 覆盆子红 #AC1F18」渐变，两边都在慢慢流动。
    字是普通字，不描边；边框用伪元素画渐变（深色主题下也不会变成白块）。 */
-[data-em-update]{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;margin-left:10px;border:0;border-radius:10px;background:#26231E;cursor:pointer;color:inherit;animation:em-upd-breathe 2.6s ease-in-out infinite;}
+[data-em-update]{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:10px;background:#26231E;cursor:pointer;color:inherit;animation:em-upd-breathe 2.6s ease-in-out infinite;}
 /* 流动：黄→红→黄 三段，两头同色才接得上；一轮刚好走完一个周期，看不到跳格 */
 [data-em-update]::before{content:'';position:absolute;inset:0;border-radius:10px;padding:1.5px;pointer-events:none;background:linear-gradient(90deg,#FCD217,#AC1F18,#FCD217);background-size:200% 100%;animation:em-upd-flow 3.6s linear infinite;animation-delay:var(--ph,0s);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;}
 [data-em-update] > span{display:block;font-size:15px;font-weight:600;letter-spacing:1px;line-height:1;background-image:linear-gradient(90deg,#FCD217,#AC1F18,#FCD217);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:em-upd-flow 3.6s linear infinite;animation-delay:var(--ph,0s);}
@@ -1455,7 +1455,7 @@ window.__ModuleLoader__.load({
           h('div', { style: { position: 'relative', zIndex: 挑开 ? 41 : 'auto' } },
             h('div', {
               style: {
-                display: 'flex', alignItems: 'center', width: 196,
+                display: 'flex', alignItems: 'center', width: 150,
                 border: '1px solid rgba(127,127,127,.28)', borderRadius: 8, overflow: 'hidden',
               },
             },

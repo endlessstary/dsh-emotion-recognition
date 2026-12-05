@@ -131,7 +131,7 @@ dsh plugin --profile web add dsh-whale-heart
 
 ```bash
 # 从 GitHub Release 装（指定版本）
-dsh plugin --profile web add https://github.com/endlessstary/dsh-whale-heart/releases/download/v0.6.0/dsh-whale-heart-0.6.0.tgz
+dsh plugin --profile web add https://github.com/endlessstary/dsh-whale-heart/releases/download/v0.6.1/dsh-whale-heart-0.6.1.tgz
 ```
 
 也可以直接从仓库装（跟 main 走）：
