@@ -3,7 +3,7 @@
 本仓库是 [xsy822/dsh-emotion-memory](https://github.com/xsy822/dsh-emotion-memory) 0.1.4 的 fork（MIT，上游作者 xiaoshiyan）。
 下面「fork 之后」记我们自己改的；`0.1.4` 及以下是**上游原文，未改动**。
 
-## 0.6.1 — 2026-12-05（未发布）
+## 0.6.1 — 2026-12-05
 
 **顶栏留给「更新」键的位置。**
 
